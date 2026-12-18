@@ -91,14 +91,14 @@ export function AccountView({ endpoints }: { endpoints: Endpoints | null }) {
   if (state === "signed-out" || state === "error") {
     return (
       <div className="panel center account-signin">
-        <p className="h3">SIGN IN TO SEE YOUR ORDERS</p>
+        <p className="h3">SIGN IN OR CREATE AN ACCOUNT</p>
         <p className="muted">
-          We&apos;ll email you a one-time code: no password needed. Track deliveries, see past orders and buy again in
-          one tap.
+          Just enter your email and we&apos;ll send you a one-time code: no password needed. New here? Your account is
+          created automatically. Track deliveries, see past orders and buy again in one tap.
         </p>
         {state === "error" && message && <p className="warn-text small">{message}</p>}
         <button type="button" className="btn btn-primary" onClick={() => startLogin(ep)}>
-          SIGN IN WITH EMAIL
+          CONTINUE WITH EMAIL
         </button>
       </div>
     );
