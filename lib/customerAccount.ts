@@ -179,6 +179,69 @@ export function signOut(ep: Endpoints | null) {
 export const isSignedIn = () => !!loadTokens();
 
 // ---------- account data ----------
+// Everything below reads or changes data that SHOPIFY keeps. The site stores nothing:
+// no balances, no addresses, no orders. A customer can only ever see and change their own.
+
+type GqlError = { message: string };
+
+async function gql<T>(ep: Endpoints, token: string, query: string, variables?: Record<string, unknown>): Promise<T> {
+  const res = await fetch(ep.graphql, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: token },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (res.status === 401) {
+    saveTokens(null);
+    throw new Error("Your sign-in expired. Please sign in again.");
+  }
+  if (!res.ok) throw new Error(`Couldn't reach your account (HTTP ${res.status}).`);
+  const json = await res.json();
+  if (json.errors?.length) throw new Error(json.errors.map((e: GqlError) => e.message).join("; "));
+  return json.data as T;
+}
+
+/** Runs a mutation and turns Shopify's userErrors into a thrown error. */
+async function mutate<T>(
+  ep: Endpoints,
+  token: string,
+  field: string,
+  query: string,
+  variables?: Record<string, unknown>,
+): Promise<T> {
+  const data = await gql<Record<string, T & { userErrors?: GqlError[] }>>(ep, token, query, variables);
+  const payload = data[field];
+  if (payload?.userErrors?.length) throw new Error(payload.userErrors.map((e) => e.message).join("; "));
+  return payload;
+}
+
+type Money = { amount: string; currencyCode: string };
+const num = (m: Money | null | undefined) => (m ? Number(m.amount) : 0);
+
+export type Address = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  company: string;
+  address1: string;
+  address2: string;
+  city: string;
+  zoneCode: string; // state, e.g. NSW
+  zip: string;
+  countryCode: string; // AU
+  phoneNumber: string;
+  formatted: string[];
+  isDefault: boolean;
+};
+export type AddressInput = Omit<Address, "id" | "formatted" | "isDefault">;
+
+export type Tracking = { company: string | null; number: string | null; url: string | null };
+export type Shipment = {
+  status: string | null; // latest carrier status, e.g. IN_TRANSIT
+  estimatedDeliveryAt: string | null;
+  tracking: Tracking[];
+  events: { status: string; happenedAt: string }[];
+};
+export type OrderReturn = { name: string; status: string; createdAt: string | null; declineNote: string | null };
 
 export type AccountOrder = {
   id: string;
@@ -186,71 +249,396 @@ export type AccountOrder = {
   processedAt: string;
   financialStatus: string | null;
   fulfillmentStatus: string;
+  cancelledAt: string | null;
   total: number;
+  totalRefunded: number;
   currency: string;
   statusPageUrl: string;
+  shippingAddress: string[];
+  shipments: Shipment[];
+  returns: OrderReturn[];
+  refunds: { createdAt: string | null; amount: number }[];
   items: { name: string; quantity: number; imageUrl?: string; variantId?: string }[];
 };
-export type AccountData = { firstName: string | null; email: string | null; orders: AccountOrder[] };
+
+export type AccountData = {
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  emailMarketing: string | null; // SUBSCRIBED, NOT_SUBSCRIBED...
+  addresses: Address[];
+  orders: AccountOrder[];
+  refundPolicyUrl: string | null;
+};
+
+const ADDRESS_FIELDS = `id firstName lastName company address1 address2 city zoneCode zip countryCode phoneNumber formatted(withName: true)`;
 
 const ACCOUNT_QUERY = `
 query Account {
+  shop { shopPolicies { handle url } }
   customer {
-    firstName
-    emailAddress { emailAddress }
+    firstName lastName
+    emailAddress { emailAddress marketingState }
+    defaultAddress { id }
+    addresses(first: 10) { nodes { ${ADDRESS_FIELDS} } }
     orders(first: 20, reverse: true) {
       nodes {
-        id name processedAt financialStatus fulfillmentStatus statusPageUrl
+        id name processedAt financialStatus fulfillmentStatus cancelledAt statusPageUrl
         totalPrice { amount currencyCode }
-        lineItems(first: 10) { nodes { name quantity variantId image { url } } }
+        totalRefunded { amount currencyCode }
+        shippingAddress { formatted(withName: true) }
+        fulfillments(first: 5) {
+          nodes {
+            latestShipmentStatus estimatedDeliveryAt
+            trackingInformation { company number url }
+            events(first: 10) { nodes { status happenedAt } }
+          }
+        }
+        returns(first: 5) { nodes { name status createdAt decline { note } } }
+        refunds { createdAt totalRefunded { amount currencyCode } }
+        lineItems(first: 20) { nodes { name quantity variantId image { url } } }
       }
     }
   }
 }`;
 
+type RawAddress = Omit<Address, "isDefault" | "formatted"> & { formatted: string[] };
+type RawOrder = {
+  id: string;
+  name: string;
+  processedAt: string;
+  financialStatus: string | null;
+  fulfillmentStatus: string;
+  cancelledAt: string | null;
+  statusPageUrl: string;
+  totalPrice: Money;
+  totalRefunded: Money;
+  shippingAddress: { formatted: string[] } | null;
+  fulfillments: {
+    nodes: {
+      latestShipmentStatus: string | null;
+      estimatedDeliveryAt: string | null;
+      trackingInformation: Tracking[];
+      events: { nodes: { status: string; happenedAt: string }[] };
+    }[];
+  };
+  returns: { nodes: { name: string; status: string; createdAt: string | null; decline: { note: string | null } | null }[] };
+  refunds: { createdAt: string | null; totalRefunded: Money }[];
+  lineItems: { nodes: { name: string; quantity: number; variantId: string | null; image: { url: string } | null }[] };
+};
+
+const toAddress = (a: RawAddress, defaultId: string | null): Address => ({
+  id: a.id,
+  firstName: a.firstName ?? "",
+  lastName: a.lastName ?? "",
+  company: a.company ?? "",
+  address1: a.address1 ?? "",
+  address2: a.address2 ?? "",
+  city: a.city ?? "",
+  zoneCode: a.zoneCode ?? "",
+  zip: a.zip ?? "",
+  countryCode: a.countryCode ?? "AU",
+  phoneNumber: a.phoneNumber ?? "",
+  formatted: a.formatted ?? [],
+  isDefault: a.id === defaultId,
+});
+
 export async function fetchAccount(ep: Endpoints, token: string): Promise<AccountData> {
-  const res = await fetch(ep.graphql, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: token },
-    body: JSON.stringify({ query: ACCOUNT_QUERY }),
-  });
-  if (res.status === 401) {
-    saveTokens(null);
-    throw new Error("Your sign-in expired. Please sign in again.");
-  }
-  if (!res.ok) throw new Error(`Couldn't load your account (HTTP ${res.status}).`);
-  const json = await res.json();
-  if (json.errors?.length) throw new Error(json.errors.map((e: { message: string }) => e.message).join("; "));
-  const c = json.data.customer;
+  const d = await gql<{
+    shop: { shopPolicies: { handle: string; url: string }[] };
+    customer: {
+      firstName: string | null;
+      lastName: string | null;
+      emailAddress: { emailAddress: string | null; marketingState: string } | null;
+      defaultAddress: { id: string } | null;
+      addresses: { nodes: RawAddress[] };
+      orders: { nodes: RawOrder[] };
+    };
+  }>(ep, token, ACCOUNT_QUERY);
+  const c = d.customer;
+  const defaultId = c.defaultAddress?.id ?? null;
+  const addresses = c.addresses.nodes.map((a) => toAddress(a, defaultId)).sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
   return {
     firstName: c.firstName,
+    lastName: c.lastName,
     email: c.emailAddress?.emailAddress ?? null,
-    orders: c.orders.nodes.map(
-      (o: {
-        id: string;
-        name: string;
-        processedAt: string;
-        financialStatus: string | null;
-        fulfillmentStatus: string;
-        statusPageUrl: string;
-        totalPrice: { amount: string; currencyCode: string };
-        lineItems: { nodes: { name: string; quantity: number; variantId: string | null; image: { url: string } | null }[] };
-      }) => ({
-        id: o.id,
-        name: o.name,
-        processedAt: o.processedAt,
-        financialStatus: o.financialStatus,
-        fulfillmentStatus: o.fulfillmentStatus,
-        total: Number(o.totalPrice.amount),
-        currency: o.totalPrice.currencyCode,
-        statusPageUrl: o.statusPageUrl,
-        items: o.lineItems.nodes.map((li) => ({
-          name: li.name,
-          quantity: li.quantity,
-          imageUrl: li.image?.url,
-          variantId: li.variantId ?? undefined,
-        })),
-      }),
-    ),
+    emailMarketing: c.emailAddress?.marketingState ?? null,
+    addresses,
+    refundPolicyUrl: d.shop.shopPolicies.find((p) => p.handle === "refund-policy")?.url ?? null,
+    orders: c.orders.nodes.map((o) => ({
+      id: o.id,
+      name: o.name,
+      processedAt: o.processedAt,
+      financialStatus: o.financialStatus,
+      fulfillmentStatus: o.fulfillmentStatus,
+      cancelledAt: o.cancelledAt,
+      total: num(o.totalPrice),
+      totalRefunded: num(o.totalRefunded),
+      currency: o.totalPrice.currencyCode,
+      statusPageUrl: o.statusPageUrl,
+      shippingAddress: o.shippingAddress?.formatted ?? [],
+      shipments: o.fulfillments.nodes.map((f) => ({
+        status: f.latestShipmentStatus,
+        estimatedDeliveryAt: f.estimatedDeliveryAt,
+        tracking: f.trackingInformation,
+        events: [...f.events.nodes].sort((a, b) => b.happenedAt.localeCompare(a.happenedAt)),
+      })),
+      returns: o.returns.nodes.map((r) => ({
+        name: r.name,
+        status: r.status,
+        createdAt: r.createdAt,
+        declineNote: r.decline?.note ?? null,
+      })),
+      refunds: o.refunds.map((r) => ({ createdAt: r.createdAt, amount: num(r.totalRefunded) })),
+      items: o.lineItems.nodes.map((li) => ({
+        name: li.name,
+        quantity: li.quantity,
+        imageUrl: li.image?.url,
+        variantId: li.variantId ?? undefined,
+      })),
+    })),
   };
+}
+
+// ---------- store credit (read-only: only Shopify admin can add or remove credit) ----------
+
+export type CreditTransaction = {
+  kind: "credit" | "debit" | "refund" | "expired";
+  amount: number;
+  balanceAfter: number;
+  createdAt: string;
+  event: string; // ADJUSTMENT, ORDER_PAYMENT, ORDER_REFUND...
+  expiresAt: string | null;
+};
+export type StoreCredit = { balance: number; currency: string; transactions: CreditTransaction[] };
+
+const CREDIT_QUERY = `
+query StoreCredit {
+  customer {
+    storeCreditAccounts(first: 5) {
+      nodes {
+        balance { amount currencyCode }
+        transactions(first: 30, reverse: true) {
+          nodes {
+            __typename
+            amount { amount currencyCode }
+            balanceAfterTransaction { amount currencyCode }
+            createdAt
+            event
+            ... on StoreCreditAccountCreditTransaction { expiresAt }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+const KIND: Record<string, CreditTransaction["kind"]> = {
+  StoreCreditAccountCreditTransaction: "credit",
+  StoreCreditAccountDebitTransaction: "debit",
+  StoreCreditAccountDebitRevertTransaction: "refund",
+  StoreCreditAccountExpirationTransaction: "expired",
+};
+
+/** Returns null if store credit isn't switched on for the site (missing permission) — the rest of the account still works. */
+export async function fetchStoreCredit(ep: Endpoints, token: string): Promise<StoreCredit | null> {
+  try {
+    const d = await gql<{
+      customer: {
+        storeCreditAccounts: {
+          nodes: {
+            balance: Money;
+            transactions: {
+              nodes: {
+                __typename: string;
+                amount: Money;
+                balanceAfterTransaction: Money;
+                createdAt: string;
+                event: string;
+                expiresAt?: string | null;
+              }[];
+            };
+          }[];
+        };
+      };
+    }>(ep, token, CREDIT_QUERY);
+    const accounts = d.customer.storeCreditAccounts.nodes;
+    const aud = accounts.find((a) => a.balance.currencyCode === "AUD") ?? accounts[0];
+    if (!aud) return { balance: 0, currency: "AUD", transactions: [] };
+    return {
+      balance: num(aud.balance),
+      currency: aud.balance.currencyCode,
+      transactions: aud.transactions.nodes
+        .map((t) => ({
+          kind: KIND[t.__typename] ?? "credit",
+          amount: Math.abs(num(t.amount)),
+          balanceAfter: num(t.balanceAfterTransaction),
+          createdAt: t.createdAt,
+          event: t.event,
+          expiresAt: t.expiresAt ?? null,
+        }))
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    };
+  } catch {
+    return null;
+  }
+}
+
+// ---------- profile, newsletter, addresses ----------
+
+export function updateName(ep: Endpoints, token: string, firstName: string, lastName: string) {
+  return mutate(
+    ep,
+    token,
+    "customerUpdate",
+    `mutation($input: CustomerUpdateInput!) { customerUpdate(input: $input) { customer { firstName } userErrors { field message } } }`,
+    { input: { firstName, lastName } },
+  );
+}
+
+export function setNewsletter(ep: Endpoints, token: string, on: boolean) {
+  const field = on ? "customerEmailMarketingSubscribe" : "customerEmailMarketingUnsubscribe";
+  return mutate(ep, token, field, `mutation { ${field} { emailAddress { marketingState } userErrors { field message } } }`);
+}
+
+/** Australian mobile/landline to +61 format, which Shopify requires. */
+export function toE164(phone: string) {
+  const p = phone.replace(/[^\d+]/g, "");
+  if (!p) return "";
+  if (p.startsWith("+")) return p;
+  if (p.startsWith("61")) return `+${p}`;
+  if (p.startsWith("0")) return `+61${p.slice(1)}`;
+  return `+61${p}`;
+}
+
+const cleanAddress = (a: AddressInput) => ({
+  firstName: a.firstName.trim(),
+  lastName: a.lastName.trim(),
+  company: a.company.trim(),
+  address1: a.address1.trim(),
+  address2: a.address2.trim(),
+  city: a.city.trim(),
+  zoneCode: a.zoneCode,
+  zip: a.zip.trim(),
+  countryCode: a.countryCode || "AU",
+  phoneNumber: toE164(a.phoneNumber),
+});
+
+export function createAddress(ep: Endpoints, token: string, a: AddressInput, makeDefault: boolean) {
+  return mutate(
+    ep,
+    token,
+    "customerAddressCreate",
+    `mutation($address: CustomerAddressInput!, $def: Boolean) {
+      customerAddressCreate(address: $address, defaultAddress: $def) { customerAddress { id } userErrors { field message } }
+    }`,
+    { address: cleanAddress(a), def: makeDefault },
+  );
+}
+
+export function updateAddress(ep: Endpoints, token: string, id: string, a: AddressInput | null, makeDefault: boolean | null) {
+  return mutate(
+    ep,
+    token,
+    "customerAddressUpdate",
+    `mutation($id: ID!, $address: CustomerAddressInput, $def: Boolean) {
+      customerAddressUpdate(addressId: $id, address: $address, defaultAddress: $def) { customerAddress { id } userErrors { field message } }
+    }`,
+    { id, address: a ? cleanAddress(a) : null, def: makeDefault },
+  );
+}
+
+export function deleteAddress(ep: Endpoints, token: string, id: string) {
+  return mutate(
+    ep,
+    token,
+    "customerAddressDelete",
+    `mutation($id: ID!) { customerAddressDelete(addressId: $id) { deletedAddressId userErrors { field message } } }`,
+    { id },
+  );
+}
+
+// ---------- returns / refund requests ----------
+
+export type Returnable = {
+  lineItemId: string;
+  name: string;
+  imageUrl?: string;
+  quantity: number; // how many can still be returned
+  reasons: { id: string; name: string }[];
+};
+export type ReturnOptions = { items: Returnable[]; notAllowed: string | null };
+
+const RETURN_INFO_QUERY = `
+query ReturnInfo($id: ID!) {
+  order(id: $id) {
+    returnInformation {
+      nonReturnableSummary { summaryMessage }
+      returnableLineItems(first: 20) {
+        nodes {
+          quantity
+          lineItem {
+            id name image { url }
+            suggestedReturnReasonDefinitions(first: 15) { nodes { id name deleted } }
+          }
+        }
+      }
+    }
+  }
+}`;
+
+/** What can be returned from this order, and the store's return reasons (both set in Shopify). */
+export async function fetchReturnOptions(ep: Endpoints, token: string, orderId: string): Promise<ReturnOptions> {
+  const d = await gql<{
+    order: {
+      returnInformation: {
+        nonReturnableSummary: { summaryMessage: string | null } | null;
+        returnableLineItems: {
+          nodes: {
+            quantity: number;
+            lineItem: {
+              id: string;
+              name: string;
+              image: { url: string } | null;
+              suggestedReturnReasonDefinitions: { nodes: { id: string; name: string; deleted: boolean }[] } | null;
+            };
+          }[];
+        };
+      };
+    } | null;
+  }>(ep, token, RETURN_INFO_QUERY, { id: orderId });
+  const info = d.order?.returnInformation;
+  const items = (info?.returnableLineItems.nodes ?? [])
+    .filter((n) => n.quantity > 0)
+    .map((n) => ({
+      lineItemId: n.lineItem.id,
+      name: n.lineItem.name,
+      imageUrl: n.lineItem.image?.url,
+      quantity: n.quantity,
+      reasons: (n.lineItem.suggestedReturnReasonDefinitions?.nodes ?? []).filter((r) => !r.deleted),
+    }));
+  return { items, notAllowed: items.length ? null : info?.nonReturnableSummary?.summaryMessage || "This order can't be returned online." };
+}
+
+export type ReturnRequestLine = { lineItemId: string; quantity: number; reasonId?: string; note?: string };
+
+/** Sends a return request. Shopify puts it in your admin as "Return requested" — you approve or decline it there. */
+export function requestReturn(ep: Endpoints, token: string, orderId: string, lines: ReturnRequestLine[]) {
+  return mutate<{ return: { name: string; status: string } | null }>(
+    ep,
+    token,
+    "orderRequestReturn",
+    `mutation($orderId: ID!, $lines: [RequestedLineItemInput!]!) {
+      orderRequestReturn(orderId: $orderId, requestedLineItems: $lines) { return { name status } userErrors { field message } }
+    }`,
+    {
+      orderId,
+      lines: lines.map((l) => ({
+        lineItemId: l.lineItemId,
+        quantity: l.quantity,
+        ...(l.reasonId ? { returnReasonDefinitionId: l.reasonId } : {}),
+        ...(l.note ? { customerNote: l.note.slice(0, 300) } : {}),
+      })),
+    },
+  );
 }

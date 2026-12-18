@@ -1195,3 +1195,242 @@ ol {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* ===== Account: tabs, credit, addresses, returns ===== */
+.block {
+  display: block;
+}
+.label {
+  font: 700 13px var(--font-head);
+  letter-spacing: 0.06em;
+  color: var(--purple);
+  margin: 0 0 6px;
+}
+.account-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.account-tab {
+  font: 700 12px var(--font-head);
+  letter-spacing: 0;
+  padding: 10px 0;
+  min-height: 44px;
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+.account-tab.on {
+  background: var(--purple);
+  color: #fff;
+}
+.credit-pill {
+  margin-top: 8px;
+  font: 700 13px var(--font-head);
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+button.order-top {
+  all: unset;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  width: 100%;
+}
+button.order-top:focus-visible {
+  outline: var(--px) solid var(--accent);
+}
+.order-right {
+  text-align: right;
+  display: grid;
+  gap: 2px;
+}
+.order-body {
+  display: grid;
+  gap: 14px;
+}
+.order-block {
+  border-top: 3px dashed var(--line);
+  padding-top: 12px;
+  display: grid;
+  gap: 6px;
+}
+.order-block code {
+  font: 700 14px var(--font-head);
+  background: #f7f0fb;
+  padding: 1px 6px;
+}
+.chip-status.ok {
+  background: var(--accent);
+  color: #fff;
+}
+.chip-status.bad {
+  background: var(--primary);
+  color: #fff;
+}
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 4px solid var(--accent);
+  display: grid;
+  gap: 6px;
+}
+.timeline li {
+  position: relative;
+}
+.timeline li::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+}
+.timeline li:first-child::before {
+  background: var(--primary);
+}
+.text-link {
+  color: var(--purple);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.notice-ok {
+  background: var(--hl);
+  padding: 12px;
+}
+.credit-balance {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.credit-balance p {
+  margin: 0;
+}
+.big-price {
+  font: 700 44px/1 var(--font-head);
+  color: var(--accent);
+}
+.credit-log {
+  list-style: none;
+  display: grid;
+  gap: 0;
+  padding: 4px 16px;
+}
+.credit-log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 3px dashed var(--line);
+}
+.credit-log li:last-child {
+  border-bottom: 0;
+}
+.credit-amt {
+  text-align: right;
+  white-space: nowrap;
+}
+.credit-amt .plus {
+  color: var(--accent);
+}
+.credit-amt .minus {
+  color: var(--primary);
+}
+.addresses {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+.address {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.address p {
+  margin: 0;
+}
+.address-form,
+.return-form {
+  display: grid;
+  gap: 12px;
+}
+.address-form p,
+.return-form p {
+  margin: 0;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  font: 600 14px var(--font-body);
+}
+.input,
+.return-form select,
+.field-row select {
+  width: 100%;
+  min-width: 0;
+  font: 16px var(--font-body); /* 16px stops iPhone zooming in */
+  padding: 10px 12px;
+  border: 3px solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 0;
+}
+.input:focus-visible,
+.return-form select:focus-visible {
+  outline: var(--px) solid var(--accent);
+}
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--purple);
+}
+.return-line {
+  display: grid;
+  gap: 8px;
+  padding: 8px 0;
+}
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-weight: 600;
+}
+.field-row select {
+  width: auto;
+}
+.link-btn:disabled,
+.btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+@media (max-width: 360px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .account-tab {
+    font-size: 11px;
+  }
+}
