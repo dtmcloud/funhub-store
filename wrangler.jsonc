@@ -1,0 +1,13 @@
+// Cloudflare Workers config: serve the static export (./out) as plain files.
+// No server code runs; this file also stops Cloudflare from trying to
+// convert the site into a server app ("OpenNext") during deploy.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "funhub-store",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}
