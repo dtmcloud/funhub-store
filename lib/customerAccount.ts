@@ -477,6 +477,8 @@ export type CreditTransaction = {
   expiresAt: string | null;
 };
 export type StoreCredit = { balance: number; currency: string; transactions: CreditTransaction[] };
+/** Why store credit couldn't load (shown on the Credit tab so it can be fixed in Shopify). */
+export let lastCreditError = "";
 
 const CREDIT_QUERY = `
 query StoreCredit {
@@ -545,7 +547,9 @@ export async function fetchStoreCredit(ep: Endpoints, token: string): Promise<St
         }))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     };
-  } catch {
+  } catch (e) {
+    lastCreditError = e instanceof Error ? e.message : String(e);
+    console.warn("[account] store credit failed:", lastCreditError);
     return null;
   }
 }

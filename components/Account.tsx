@@ -22,6 +22,7 @@ import {
   startLogin,
   updateAddress,
   updateName,
+  lastCreditError,
   type AccountData,
   type AccountOrder,
   type Address,
@@ -618,6 +619,11 @@ function CreditTab({ credit }: { credit: StoreCredit | null }) {
       <div className="panel center">
         <p className="h3">STORE CREDIT</p>
         <p className="muted">Store credit isn&apos;t available right now. Any credit you have is safe and can be used at checkout when signed in.</p>
+        {lastCreditError && (
+          <p className="muted small" style={{ wordBreak: "break-word" }}>
+            Shopify said: {lastCreditError}
+          </p>
+        )}
         <Link href="/credit" className="btn btn-small">
           BUY CREDIT
         </Link>
