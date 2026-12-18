@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ProductImage } from "@/lib/products";
-import { loadTokens } from "@/lib/customerAccount";
+import { discoverEndpoints, getAccessToken, loadTokens, type Endpoints } from "@/lib/customerAccount";
 import {
   addLines,
   createCart,
@@ -82,6 +82,21 @@ const signedInToken = () => {
   const t = loadTokens();
   return t && Date.now() < t.expiresAt - 60_000 ? t.access : undefined;
 };
+
+/** Like signedInToken, but renews an expired sign-in (tokens last ~1 hour) instead of giving up. */
+let endpointsPromise: Promise<Endpoints> | null = null;
+async function freshToken(): Promise<string | undefined> {
+  if (!loadTokens()) return undefined;
+  const quick = signedInToken();
+  if (quick) return quick;
+  try {
+    endpointsPromise ??= discoverEndpoints();
+    return (await getAccessToken(await endpointsPromise)) ?? undefined;
+  } catch {
+    endpointsPromise = null;
+    return undefined;
+  }
+}
 
 export function CartProvider({ mode, children }: { mode: "shopify" | "local"; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -230,12 +245,17 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
         checkoutUrl: () =>
           run(async () => {
             if (!cart) throw new Error("Your cart is empty.");
-            const token = signedInToken();
+            const token = await freshToken();
             if (token) {
               try {
-                return (await setBuyer(cart.id, token)).checkoutUrl;
-              } catch {
+                const url = new URL((await setBuyer(cart.id, token)).checkoutUrl);
+                // tells Shopify checkout the customer is signed in (needed for store credit
+                // and saved addresses); same as Shopify's own Hydrogen storefronts do
+                url.searchParams.set("logged_in", "true");
+                return url.toString();
+              } catch (e) {
                 // not fatal: checkout still works, the customer just types their details
+                console.warn("[checkout] couldn't attach the signed-in customer:", e);
               }
             }
             return cart.checkoutUrl;
