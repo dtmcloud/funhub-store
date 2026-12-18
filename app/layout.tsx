@@ -1,11 +1,11 @@
 import { RETURN_REDIRECT_SCRIPT } from "@/lib/pendingPayment";
 import type { Metadata, Viewport } from "next";
 // Self-hosted fonts (no external font requests at runtime)
-// Chakra Petch: squared, game-style headings that stay clear. Lexend: built for readability.
-import "@fontsource/chakra-petch/latin-600.css";
-import "@fontsource/chakra-petch/latin-700.css";
-import "@fontsource/lexend/latin-400.css";
-import "@fontsource/lexend/latin-600.css";
+// Rubik: simple, rounded and very readable; extra-bold for headings and buttons.
+import "@fontsource/rubik/latin-400.css";
+import "@fontsource/rubik/latin-500.css";
+import "@fontsource/rubik/latin-700.css";
+import "@fontsource/rubik/latin-800.css";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import { Footer, Header, JsonLd } from "@/components/Chrome";

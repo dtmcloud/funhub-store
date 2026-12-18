@@ -7,8 +7,7 @@
     "start": "next start"
   },
   "dependencies": {
-    "@fontsource/chakra-petch": "^5.3.1",
-    "@fontsource/lexend": "^5.3.1",
+    "@fontsource/rubik": "^5.3.1",
     "next": "^15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
