@@ -123,9 +123,24 @@ export async function finishLogin(ep: Endpoints, params: URLSearchParams): Promi
       code_verifier: saved.verifier,
     }),
   });
-  if (!res.ok) throw new Error(`Sign-in failed (HTTP ${res.status}).`);
-  const t = await res.json();
+  // the one-time code can only be used once: forget the saved session now, whatever happens
   sessionStorage.removeItem(PKCE_KEY);
+  if (!res.ok) {
+    let reason = "";
+    try {
+      const body = await res.text();
+      try {
+        const j = JSON.parse(body);
+        reason = [j.error, j.error_description].filter(Boolean).join(": ");
+      } catch {
+        reason = body.slice(0, 200);
+      }
+    } catch {}
+    throw new Error(
+      `Sign-in failed (HTTP ${res.status})${reason ? ` — ${reason}` : ""}. Site: ${window.location.origin}, callback: ${callbackUrl()}`,
+    );
+  }
+  const t = await res.json();
   saveTokens({
     access: t.access_token,
     refresh: t.refresh_token,

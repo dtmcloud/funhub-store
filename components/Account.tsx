@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCart } from "./CartProvider";
 import {
   accountsEnabled,
@@ -890,8 +890,10 @@ function ProfileTab({ data, withToken }: { data: AccountData; withToken: WithTok
 export function AccountCallback({ endpoints }: { endpoints: Endpoints | null }) {
   const { ep, err } = useEndpoints(endpoints);
   const [error, setError] = useState("");
+  const started = useRef(false);
   useEffect(() => {
-    if (!ep) return;
+    if (!ep || started.current) return;
+    started.current = true; // never send the same one-time code twice
     finishLogin(ep, new URLSearchParams(window.location.search))
       .then((next) => window.location.replace(next))
       .catch((e) => setError(e instanceof Error ? e.message : "Sign-in failed."));
@@ -900,7 +902,9 @@ export function AccountCallback({ endpoints }: { endpoints: Endpoints | null }) 
     return (
       <div className="panel center">
         <p className="h3">SIGN-IN DIDN&apos;T WORK</p>
-        <p className="warn-text small">{error || err}</p>
+        <p className="warn-text small" style={{ wordBreak: "break-word" }}>
+          {error || err}
+        </p>
         <Link href="/account" className="btn btn-primary">
           TRY AGAIN
         </Link>
