@@ -10,6 +10,7 @@ import { CartProvider } from "@/components/CartProvider";
 import { Footer, Header, JsonLd } from "@/components/Chrome";
 import MobileNav from "@/components/MobileNav";
 import { SITE, TEST_MODE } from "@/lib/site";
+import { getCatalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -30,7 +31,9 @@ export const viewport: Viewport = {
   viewportFit: "cover", // use the full screen on notched phones (paired with safe-area padding)
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Shopify cart when products come from Shopify; simple browser cart for sample products
+  const { source } = await getCatalog();
   return (
     <html lang="en-AU">
       <body>
@@ -43,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             logo: `${SITE.url}/logo.svg`,
           }}
         />
-        <CartProvider>
+        <CartProvider mode={source === "shopify" ? "shopify" : "local"}>
           <a href="#main" className="skip">
             Skip to content
           </a>

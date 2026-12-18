@@ -298,10 +298,20 @@ ol {
   grid-column: 1;
   grid-row: 1;
 }
-.nav .cart-link {
+.nav .nav-right {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.account-link {
+  font: 700 16px var(--font-head);
+  letter-spacing: 0.03em;
+}
+.account-link:hover {
+  color: var(--accent);
 }
 .sr-only {
   position: absolute;
@@ -761,7 +771,7 @@ ol {
     gap: 12px;
   }
   .nav-links,
-  .nav .cart-link {
+  .nav .nav-right {
     display: none;
   }
   .tabbar {
@@ -1078,4 +1088,110 @@ ol {
 .warn-text {
   color: var(--primary);
   margin: 0;
+}
+
+/* ===== Discount codes ===== */
+.discount {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.discount-form {
+  display: flex;
+  gap: 8px;
+}
+.discount-form input {
+  flex: 1;
+  min-width: 0;
+  font: 16px var(--font-body); /* 16px stops iPhone zooming in */
+  padding: 10px 12px;
+  border: var(--px) solid var(--ink);
+  background: #fff;
+  color: var(--ink);
+}
+.discount-form input:focus-visible {
+  outline: var(--px) solid var(--accent);
+}
+.code-chip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  background: var(--hl);
+  padding: 4px 10px;
+  font: 700 14px var(--font-head);
+}
+.ok-text {
+  color: var(--accent);
+  margin: 0;
+}
+.cart-lines.is-busy {
+  opacity: 0.6;
+  transition: opacity 150ms;
+}
+
+/* ===== Account ===== */
+.account {
+  display: grid;
+  gap: 20px;
+}
+.account-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.account-head p {
+  margin: 0;
+}
+.account-signin p {
+  max-width: 460px;
+}
+.orders {
+  display: grid;
+  gap: 16px;
+}
+.order {
+  display: grid;
+  gap: 12px;
+}
+.order p {
+  margin: 0;
+}
+.order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.order-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chip-status {
+  font: 700 13px var(--font-head);
+  background: var(--hl);
+  padding: 4px 10px;
+}
+.chip-status.alt {
+  background: #f7f0fb;
+}
+.order-items {
+  display: grid;
+  gap: 8px;
+}
+.order-items li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.order-items img {
+  width: 56px;
+  box-shadow: 0 0 0 3px var(--ink);
+}
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

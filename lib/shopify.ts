@@ -46,21 +46,17 @@ export async function fetchAvailability(handle: string) {
   return data.product?.availableForSale ?? false;
 }
 
-/** Create a Shopify cart from our local cart lines and return the hosted checkout URL. */
-export async function createCheckout(lines: { variantId: string; qty: number }[]) {
-  const data = await storefront<{
-    cartCreate: { cart: { checkoutUrl: string } | null; userErrors: { message: string }[] };
-  }>(
-    `mutation Create($lines: [CartLineInput!]!) {
-      cartCreate(input: { lines: $lines }) {
-        cart { checkoutUrl }
-        userErrors { message }
-      }
-    }`,
-    { lines: lines.map((l) => ({ merchandiseId: l.variantId, quantity: l.qty })) },
-  );
-  const { cart, userErrors } = data.cartCreate;
-  if (userErrors.length) throw new Error(userErrors.map((e) => e.message).join("; "));
-  if (!cart) throw new Error("Shopify did not return a cart.");
-  return cart.checkoutUrl;
+/** Live stock count ("Only 3 left!"). Needs the "Read inventory of products"
+ *  permission on the Headless storefront; returns null if it isn't switched on. */
+export async function fetchStockCount(handle: string): Promise<number | null> {
+  try {
+    const data = await storefront<{ product: { variants: { nodes: { quantityAvailable: number | null }[] } } | null }>(
+      `query Stock($handle: String!) { product(handle: $handle) { variants(first: 1) { nodes { quantityAvailable } } } }`,
+      { handle },
+    );
+    const q = data.product?.variants.nodes[0]?.quantityAvailable;
+    return typeof q === "number" ? q : null;
+  } catch {
+    return null;
+  }
 }

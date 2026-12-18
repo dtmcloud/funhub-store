@@ -56,7 +56,12 @@ export async function Header() {
             <Link href="/about">ABOUT</Link>
           </li>
         </ul>
-        <CartCount />
+        <div className="nav-right">
+          <Link href="/account" className="account-link">
+            ACCOUNT
+          </Link>
+          <CartCount />
+        </div>
       </nav>
     </header>
   );
@@ -91,6 +96,9 @@ export async function Footer() {
           <ul>
             <li>
               <Link href="/about">About us</Link>
+            </li>
+            <li>
+              <Link href="/account">My orders</Link>
             </li>
             <li>
               <Link href="/cart">Cart</Link>
