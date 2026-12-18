@@ -266,13 +266,8 @@ export type AccountOrder = {
   fulfillmentStatus: string;
   cancelledAt: string | null;
   total: number;
-  totalRefunded: number;
   currency: string;
   statusPageUrl: string;
-  shippingAddress: string[];
-  shipments: Shipment[];
-  returns: OrderReturn[];
-  refunds: { createdAt: string | null; amount: number }[];
   items: { name: string; quantity: number; imageUrl?: string; variantId?: string }[];
 };
 
@@ -283,35 +278,41 @@ export type AccountData = {
   emailMarketing: string | null; // SUBSCRIBED, NOT_SUBSCRIBED...
   addresses: Address[];
   orders: AccountOrder[];
-  refundPolicyUrl: string | null;
+  limited: boolean; // true = Shopify refused the full query, showing basics only
 };
 
 const ADDRESS_FIELDS = `id firstName lastName company address1 address2 city zoneCode zip countryCode phoneNumber formatted(withName: true)`;
 
+// Kept deliberately small: Shopify rejects requests that ask for too much at once.
+// Per-order tracking/returns/refunds load separately when the customer opens an order.
 const ACCOUNT_QUERY = `
 query Account {
-  shop { shopPolicies { handle url } }
   customer {
     firstName lastName
     emailAddress { emailAddress marketingState }
     defaultAddress { id }
     addresses(first: 10) { nodes { ${ADDRESS_FIELDS} } }
-    orders(first: 20, reverse: true) {
+    orders(first: 15, reverse: true) {
       nodes {
         id name processedAt financialStatus fulfillmentStatus cancelledAt statusPageUrl
         totalPrice { amount currencyCode }
-        totalRefunded { amount currencyCode }
-        shippingAddress { formatted(withName: true) }
-        fulfillments(first: 5) {
-          nodes {
-            latestShipmentStatus estimatedDeliveryAt
-            trackingInformation { company number url }
-            events(first: 10) { nodes { status happenedAt } }
-          }
-        }
-        returns(first: 5) { nodes { name status createdAt decline { note } } }
-        refunds { createdAt totalRefunded { amount currencyCode } }
-        lineItems(first: 20) { nodes { name quantity variantId image { url } } }
+        lineItems(first: 10) { nodes { name quantity variantId image { url } } }
+      }
+    }
+  }
+}`;
+
+// Fallback if the full account query is refused: the original, proven-small query.
+const ACCOUNT_QUERY_MIN = `
+query AccountMin {
+  customer {
+    firstName
+    emailAddress { emailAddress }
+    orders(first: 10, reverse: true) {
+      nodes {
+        id name processedAt financialStatus fulfillmentStatus statusPageUrl
+        totalPrice { amount currencyCode }
+        lineItems(first: 10) { nodes { name quantity variantId image { url } } }
       }
     }
   }
@@ -324,22 +325,18 @@ type RawOrder = {
   processedAt: string;
   financialStatus: string | null;
   fulfillmentStatus: string;
-  cancelledAt: string | null;
+  cancelledAt?: string | null;
   statusPageUrl: string;
   totalPrice: Money;
-  totalRefunded: Money;
-  shippingAddress: { formatted: string[] } | null;
-  fulfillments: {
-    nodes: {
-      latestShipmentStatus: string | null;
-      estimatedDeliveryAt: string | null;
-      trackingInformation: Tracking[];
-      events: { nodes: { status: string; happenedAt: string }[] };
-    }[];
-  };
-  returns: { nodes: { name: string; status: string; createdAt: string | null; decline: { note: string | null } | null }[] };
-  refunds: { createdAt: string | null; totalRefunded: Money }[];
   lineItems: { nodes: { name: string; quantity: number; variantId: string | null; image: { url: string } | null }[] };
+};
+type RawCustomer = {
+  firstName: string | null;
+  lastName?: string | null;
+  emailAddress: { emailAddress: string | null; marketingState?: string } | null;
+  defaultAddress?: { id: string } | null;
+  addresses?: { nodes: RawAddress[] };
+  orders: { nodes: RawOrder[] };
 };
 
 const toAddress = (a: RawAddress, defaultId: string | null): Address => ({
@@ -358,60 +355,114 @@ const toAddress = (a: RawAddress, defaultId: string | null): Address => ({
   isDefault: a.id === defaultId,
 });
 
+const toOrder = (o: RawOrder): AccountOrder => ({
+  id: o.id,
+  name: o.name,
+  processedAt: o.processedAt,
+  financialStatus: o.financialStatus,
+  fulfillmentStatus: o.fulfillmentStatus,
+  cancelledAt: o.cancelledAt ?? null,
+  total: num(o.totalPrice),
+  currency: o.totalPrice.currencyCode,
+  statusPageUrl: o.statusPageUrl,
+  items: o.lineItems.nodes.map((li) => ({
+    name: li.name,
+    quantity: li.quantity,
+    imageUrl: li.image?.url,
+    variantId: li.variantId ?? undefined,
+  })),
+});
+
 export async function fetchAccount(ep: Endpoints, token: string): Promise<AccountData> {
-  const d = await gql<{
-    shop: { shopPolicies: { handle: string; url: string }[] };
-    customer: {
-      firstName: string | null;
-      lastName: string | null;
-      emailAddress: { emailAddress: string | null; marketingState: string } | null;
-      defaultAddress: { id: string } | null;
-      addresses: { nodes: RawAddress[] };
-      orders: { nodes: RawOrder[] };
-    };
-  }>(ep, token, ACCOUNT_QUERY);
-  const c = d.customer;
+  let c: RawCustomer;
+  let limited = false;
+  try {
+    c = (await gql<{ customer: RawCustomer }>(ep, token, ACCOUNT_QUERY)).customer;
+  } catch (e) {
+    if (e instanceof Error && /sign-in expired/i.test(e.message)) throw e;
+    console.warn("[account] full query failed, using basic one:", e);
+    c = (await gql<{ customer: RawCustomer }>(ep, token, ACCOUNT_QUERY_MIN)).customer;
+    limited = true;
+  }
   const defaultId = c.defaultAddress?.id ?? null;
-  const addresses = c.addresses.nodes.map((a) => toAddress(a, defaultId)).sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
+  const addresses = (c.addresses?.nodes ?? [])
+    .map((a) => toAddress(a, defaultId))
+    .sort((a, b) => Number(b.isDefault) - Number(a.isDefault));
   return {
     firstName: c.firstName,
-    lastName: c.lastName,
+    lastName: c.lastName ?? null,
     email: c.emailAddress?.emailAddress ?? null,
     emailMarketing: c.emailAddress?.marketingState ?? null,
     addresses,
-    refundPolicyUrl: d.shop.shopPolicies.find((p) => p.handle === "refund-policy")?.url ?? null,
-    orders: c.orders.nodes.map((o) => ({
-      id: o.id,
-      name: o.name,
-      processedAt: o.processedAt,
-      financialStatus: o.financialStatus,
-      fulfillmentStatus: o.fulfillmentStatus,
-      cancelledAt: o.cancelledAt,
-      total: num(o.totalPrice),
-      totalRefunded: num(o.totalRefunded),
-      currency: o.totalPrice.currencyCode,
-      statusPageUrl: o.statusPageUrl,
-      shippingAddress: o.shippingAddress?.formatted ?? [],
-      shipments: o.fulfillments.nodes.map((f) => ({
-        status: f.latestShipmentStatus,
-        estimatedDeliveryAt: f.estimatedDeliveryAt,
-        tracking: f.trackingInformation,
-        events: [...f.events.nodes].sort((a, b) => b.happenedAt.localeCompare(a.happenedAt)),
-      })),
-      returns: o.returns.nodes.map((r) => ({
-        name: r.name,
-        status: r.status,
-        createdAt: r.createdAt,
-        declineNote: r.decline?.note ?? null,
-      })),
-      refunds: o.refunds.map((r) => ({ createdAt: r.createdAt, amount: num(r.totalRefunded) })),
-      items: o.lineItems.nodes.map((li) => ({
-        name: li.name,
-        quantity: li.quantity,
-        imageUrl: li.image?.url,
-        variantId: li.variantId ?? undefined,
-      })),
+    limited,
+    orders: c.orders.nodes.map(toOrder),
+  };
+}
+
+// ---------- one order's details (loaded when the customer opens it) ----------
+
+export type OrderDetail = {
+  shippingAddress: string[];
+  totalRefunded: number;
+  shipments: Shipment[];
+  returns: OrderReturn[];
+  refunds: { createdAt: string | null; amount: number }[];
+  refundPolicyUrl: string | null;
+};
+
+const ORDER_DETAIL_QUERY = `
+query OrderDetail($id: ID!) {
+  order(id: $id) {
+    totalRefunded { amount currencyCode }
+    shippingAddress { formatted(withName: true) }
+    fulfillments(first: 3) {
+      nodes {
+        latestShipmentStatus estimatedDeliveryAt
+        trackingInformation { company number url }
+        events(first: 8) { nodes { status happenedAt } }
+      }
+    }
+    returns(first: 3) { nodes { name status createdAt decline { note } } }
+    refunds { createdAt totalRefunded { amount currencyCode } }
+  }
+}`;
+
+const POLICY_QUERY = `query Policies { shop { shopPolicies { handle url } } }`;
+
+export async function fetchOrderDetail(ep: Endpoints, token: string, orderId: string): Promise<OrderDetail> {
+  const [d, pol] = await Promise.all([
+    gql<{
+      order: {
+        totalRefunded: Money;
+        shippingAddress: { formatted: string[] } | null;
+        fulfillments: {
+          nodes: {
+            latestShipmentStatus: string | null;
+            estimatedDeliveryAt: string | null;
+            trackingInformation: Tracking[];
+            events: { nodes: { status: string; happenedAt: string }[] };
+          }[];
+        };
+        returns: { nodes: { name: string; status: string; createdAt: string | null; decline: { note: string | null } | null }[] };
+        refunds: { createdAt: string | null; totalRefunded: Money }[];
+      } | null;
+    }>(ep, token, ORDER_DETAIL_QUERY, { id: orderId }),
+    gql<{ shop: { shopPolicies: { handle: string; url: string }[] } }>(ep, token, POLICY_QUERY).catch(() => null),
+  ]);
+  const o = d.order;
+  if (!o) throw new Error("Order not found.");
+  return {
+    shippingAddress: o.shippingAddress?.formatted ?? [],
+    totalRefunded: num(o.totalRefunded),
+    shipments: o.fulfillments.nodes.map((f) => ({
+      status: f.latestShipmentStatus,
+      estimatedDeliveryAt: f.estimatedDeliveryAt,
+      tracking: f.trackingInformation,
+      events: [...f.events.nodes].sort((a, b) => b.happenedAt.localeCompare(a.happenedAt)),
     })),
+    returns: o.returns.nodes.map((r) => ({ name: r.name, status: r.status, createdAt: r.createdAt, declineNote: r.decline?.note ?? null })),
+    refunds: o.refunds.map((r) => ({ createdAt: r.createdAt, amount: num(r.totalRefunded) })),
+    refundPolicyUrl: pol?.shop.shopPolicies.find((p) => p.handle === "refund-policy")?.url ?? null,
   };
 }
 

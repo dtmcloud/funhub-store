@@ -11,6 +11,7 @@ import {
   deleteAddress,
   discoverEndpoints,
   fetchAccount,
+  fetchOrderDetail,
   fetchReturnOptions,
   fetchStoreCredit,
   finishLogin,
@@ -26,6 +27,7 @@ import {
   type Address,
   type AddressInput,
   type Endpoints,
+  type OrderDetail,
   type ReturnOptions,
   type StoreCredit,
 } from "@/lib/customerAccount";
@@ -128,19 +130,26 @@ export function AccountView({ endpoints }: { endpoints: Endpoints | null }) {
     if (t && TABS.some((x) => x.id === t)) setTab(t);
   }, [ep, load]);
 
-  /** Every change goes straight to Shopify with a fresh token, then we reload what Shopify has. */
-  const withToken = useCallback(
-    async (fn: (ep: Endpoints, token: string) => Promise<unknown>) => {
+  /** Runs one request to Shopify with a fresh token. */
+  const call = useCallback(
+    async <T,>(fn: (ep: Endpoints, token: string) => Promise<T>): Promise<T> => {
       if (!ep) throw new Error("Accounts unavailable.");
       const token = await getAccessToken(ep);
       if (!token) {
         setState("signed-out");
         throw new Error("Please sign in again.");
       }
-      await fn(ep, token);
+      return fn(ep, token);
+    },
+    [ep],
+  );
+  /** Every change goes straight to Shopify, then we reload what Shopify has. */
+  const withToken = useCallback(
+    async (fn: (ep: Endpoints, token: string) => Promise<unknown>) => {
+      await call(fn);
       await load();
     },
-    [ep, load],
+    [call, load],
   );
 
   if (!accountsEnabled) {
@@ -207,7 +216,10 @@ export function AccountView({ endpoints }: { endpoints: Endpoints | null }) {
         ))}
       </div>
 
-      {tab === "orders" && <OrdersTab data={d} withToken={withToken} />}
+      {d.limited && (
+        <p className="muted small">Some account features are switched off in Shopify right now, so you&apos;re seeing the basics.</p>
+      )}
+      {tab === "orders" && <OrdersTab data={d} withToken={withToken} call={call} />}
       {tab === "credit" && <CreditTab credit={credit} />}
       {tab === "addresses" && <AddressesTab addresses={d.addresses} withToken={withToken} />}
       {tab === "profile" && <ProfileTab data={d} withToken={withToken} />}
@@ -241,26 +253,47 @@ function SignInCheck({ ep }: { ep: Endpoints }) {
 }
 
 type WithToken = (fn: (ep: Endpoints, token: string) => Promise<unknown>) => Promise<void>;
+type Call = <T>(fn: (ep: Endpoints, token: string) => Promise<T>) => Promise<T>;
 
 // ---------------- ORDERS ----------------
 
-function orderHeadline(o: AccountOrder) {
+function orderHeadline(o: AccountOrder, det?: OrderDetail) {
   if (o.cancelledAt) return { text: "Cancelled", tone: "bad" };
-  const openReturn = o.returns.find((r) => r.status === "REQUESTED" || r.status === "OPEN");
+  const openReturn = det?.returns.find((r) => r.status === "REQUESTED" || r.status === "OPEN");
   if (openReturn) return { text: openReturn.status === "REQUESTED" ? "Return requested" : "Return approved", tone: "alt" };
-  const s = o.shipments.find((x) => x.status)?.status;
+  const s = det?.shipments.find((x) => x.status)?.status;
   if (s) return { text: SHIP_STATUS[s] ?? pretty(s), tone: s === "DELIVERED" ? "ok" : s === "FAILURE" || s === "DELAYED" ? "bad" : "" };
   if (o.fulfillmentStatus === "FULFILLED") return { text: "Shipped", tone: "" };
   if (o.fulfillmentStatus === "UNFULFILLED") return { text: "Packing your order", tone: "" };
   return { text: pretty(o.fulfillmentStatus), tone: "" };
 }
 
-function OrdersTab({ data, withToken }: { data: AccountData; withToken: WithToken }) {
+function OrdersTab({ data, withToken, call }: { data: AccountData; withToken: WithToken; call: Call }) {
   const { addVariants, mode } = useCart();
   const router = useRouter();
   const [buying, setBuying] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(data.orders[0]?.id ?? null);
   const [returning, setReturning] = useState<string | null>(null);
+  const [details, setDetails] = useState<Record<string, OrderDetail | "loading" | "error">>({});
+
+  const loadDetail = useCallback(
+    (id: string, force = false) => {
+      setDetails((prev) => {
+        if (!force && prev[id] && prev[id] !== "error") return prev;
+        call((ep, t) => fetchOrderDetail(ep, t, id))
+          .then((det) => setDetails((p) => ({ ...p, [id]: det })))
+          .catch((e) => {
+            console.warn("[account] order details failed:", e);
+            setDetails((p) => ({ ...p, [id]: "error" }));
+          });
+        return { ...prev, [id]: "loading" };
+      });
+    },
+    [call],
+  );
+  useEffect(() => {
+    if (open) loadDetail(open);
+  }, [open, loadDetail]);
 
   if (data.orders.length === 0) {
     return (
@@ -278,11 +311,16 @@ function OrdersTab({ data, withToken }: { data: AccountData; withToken: WithToke
     <ul className="orders">
       {data.orders.map((o) => {
         const reorder = o.items.filter((i) => i.variantId).map((i) => ({ variantId: i.variantId!, qty: i.quantity }));
-        const head = orderHeadline(o);
+        const raw = details[o.id];
+        const det = typeof raw === "object" ? raw : undefined;
+        const head = orderHeadline(o, det);
         const isOpen = open === o.id;
-        const tracking = o.shipments.flatMap((s) => s.tracking).filter((t) => t.number || t.url);
-        const eta = o.shipments.find((s) => s.estimatedDeliveryAt && s.status !== "DELIVERED")?.estimatedDeliveryAt;
-        const events = o.shipments.flatMap((s) => s.events).sort((a, b) => b.happenedAt.localeCompare(a.happenedAt));
+        const shipments = det?.shipments ?? [];
+        const tracking = shipments.flatMap((s) => s.tracking).filter((t) => t.number || t.url);
+        const eta = shipments.find((s) => s.estimatedDeliveryAt && s.status !== "DELIVERED")?.estimatedDeliveryAt;
+        const events = shipments.flatMap((s) => s.events).sort((a, b) => b.happenedAt.localeCompare(a.happenedAt));
+        const returns = det?.returns ?? [];
+        const refunds = det?.refunds ?? [];
         return (
           <li key={o.id} className="panel order">
             <button type="button" className="order-top" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : o.id)}>
@@ -347,24 +385,34 @@ function OrdersTab({ data, withToken }: { data: AccountData; withToken: WithToke
                   </div>
                 )}
 
-                {o.shippingAddress.length > 0 && (
+                {raw === "loading" && <p className="muted small">Loading tracking...</p>}
+                {raw === "error" && (
+                  <p className="muted small">
+                    Tracking details didn&apos;t load.{" "}
+                    <button type="button" className="link-btn" onClick={() => loadDetail(o.id, true)}>
+                      TRY AGAIN
+                    </button>
+                  </p>
+                )}
+
+                {det && det.shippingAddress.length > 0 && (
                   <div className="order-block">
                     <p className="label">SHIPPING TO</p>
-                    <p className="small">{o.shippingAddress.join(", ")}</p>
+                    <p className="small">{det.shippingAddress.join(", ")}</p>
                   </div>
                 )}
 
-                {(o.returns.length > 0 || o.refunds.length > 0) && (
+                {(returns.length > 0 || refunds.length > 0) && (
                   <div className="order-block">
                     <p className="label">RETURNS &amp; REFUNDS</p>
-                    {o.returns.map((r) => (
+                    {returns.map((r) => (
                       <p key={r.name} className="small">
                         Return {r.name}: <strong>{RETURN_STATUS[r.status] ?? pretty(r.status)}</strong>
                         {r.createdAt && <span className="muted"> · {dateFmt(r.createdAt)}</span>}
                         {r.declineNote && <span className="muted block">Note: {r.declineNote}</span>}
                       </p>
                     ))}
-                    {o.refunds.map((r, n) => (
+                    {refunds.map((r, n) => (
                       <p key={n} className="small">
                         Refunded <strong>{formatPrice(r.amount)}</strong>
                         {r.createdAt && <span className="muted"> · {dateFmt(r.createdAt)}</span>}
@@ -376,8 +424,9 @@ function OrdersTab({ data, withToken }: { data: AccountData; withToken: WithToke
                 {returning === o.id && (
                   <ReturnForm
                     order={o}
-                    refundPolicyUrl={data.refundPolicyUrl}
-                    withToken={withToken}
+                    refundPolicyUrl={det?.refundPolicyUrl ?? null}
+                    call={call}
+                    onSent={() => loadDetail(o.id, true)}
                     onClose={() => setReturning(null)}
                   />
                 )}
@@ -430,12 +479,14 @@ const RETURN_STATUS: Record<string, string> = {
 function ReturnForm({
   order,
   refundPolicyUrl,
-  withToken,
+  call,
+  onSent,
   onClose,
 }: {
   order: AccountOrder;
   refundPolicyUrl: string | null;
-  withToken: WithToken;
+  call: Call;
+  onSent: () => void;
   onClose: () => void;
 }) {
   const [opts, setOpts] = useState<ReturnOptions | null>(null);
@@ -446,7 +497,9 @@ function ReturnForm({
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    withToken(async (ep, token) => setOpts(await fetchReturnOptions(ep, token, order.id))).catch((e) =>
+    call((ep, token) => fetchReturnOptions(ep, token, order.id))
+      .then(setOpts)
+      .catch((e) =>
       setError(errText(e, "Couldn't check this order.")),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -471,7 +524,7 @@ function ReturnForm({
         setSending(true);
         setError("");
         try {
-          await withToken((ep, token) =>
+          await call((ep, token) =>
             requestReturn(
               ep,
               token,
@@ -480,6 +533,7 @@ function ReturnForm({
             ),
           );
           setDone(true);
+          onSent();
         } catch (err) {
           setError(errText(err, "Couldn't send the request."));
         } finally {
