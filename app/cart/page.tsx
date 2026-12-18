@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import { CartView } from "@/components/CartBits";
+
+export const metadata: Metadata = {
+  title: "Cart",
+  robots: { index: false, follow: true }, // keep cart out of search results
+};
+
+export default function CartPage() {
+  return (
+    <>
+      <h1 className="h1">YOUR CART</h1>
+      <CartView />
+    </>
+  );
+}

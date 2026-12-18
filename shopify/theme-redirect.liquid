@@ -1,0 +1,15 @@
+{%- comment -%}
+  Funhub: send anyone who lands on Shopify's built-in theme (your-store.myshopify.com)
+  to the real site. Paste this at the very top of <head> in layout/theme.liquid:
+  Shopify admin > Online Store > Themes > ... > Edit code > layout/theme.liquid
+  Product pages go to the same product on www.funhub.com.au (the handles match).
+{%- endcomment -%}
+<meta name="robots" content="noindex, nofollow">
+<script>
+  (function () {
+    var site = "https://www.funhub.com.au";
+    var path = location.pathname;
+    var m = path.match(/\/products\/([^\/?#]+)/);
+    location.replace(site + (m ? "/products/" + m[1] : "/"));
+  })();
+</script>

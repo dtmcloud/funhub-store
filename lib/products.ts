@@ -1,0 +1,169 @@
+// Shared catalogue types + the built-in sample catalogue.
+//
+// When NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN is set, products come from Shopify at
+// build time (see lib/catalog.ts) and this local list is not used.
+
+export type Category = {
+  slug: string;
+  name: string;
+  blurb: string;
+};
+
+export type ProductImage = {
+  url640: string;
+  url1254: string;
+  alt: string;
+};
+
+export type Product = {
+  slug: string; // = Shopify product handle
+  name: string;
+  price: number; // AUD
+  category: string; // category slug
+  tagline: string;
+  description: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  available: boolean;
+  featured?: boolean;
+  images: ProductImage[];
+  variantId?: string; // Shopify ProductVariant GID, needed for checkout
+  updatedAt?: string;
+};
+
+export const imgSrcSet = (img: ProductImage) => `${img.url640} 640w, ${img.url1254} 1254w`;
+
+// Category names here must match the "Type" you set on products in Shopify.
+// The slug becomes the page address: /category/<slug>
+export const CATEGORY_INFO: Category[] = [
+  {
+    slug: "food",
+    name: "Food Squishies",
+    blurb: "Eggs, sweet potato, taro and milk — squishies that look good enough to eat (please don't).",
+  },
+  { slug: "cute", name: "Cute Critters", blurb: "Round, glossy little friends that fit right in your palm." },
+  { slug: "packs", name: "Multi-packs", blurb: "More squishies per pack — great for sharing, classrooms and gifts." },
+];
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** Find our category for a Shopify product type (by name or slug); unknown types get their own category. */
+export const categoryForType = (type: string): Category => {
+  const t = type.trim();
+  const hit = CATEGORY_INFO.find((c) => c.name.toLowerCase() === t.toLowerCase() || c.slug === slugify(t));
+  if (hit) return hit;
+  const name = t || "Squishies";
+  return { slug: slugify(name), name, blurb: `Shop our ${name.toLowerCase()}.` };
+};
+
+// ---------- built-in sample catalogue (used until Shopify is connected) ----------
+const local = (slug: string, alt: string): ProductImage => ({
+  url640: `/products/${slug}-640.webp`,
+  url1254: `/products/${slug}-1254.webp`,
+  alt,
+});
+
+export const LOCAL_PRODUCTS: Product[] = [
+  {
+    slug: "fried-egg-squishy",
+    name: "Fried Egg Squishy",
+    price: 15,
+    category: "food",
+    tagline: "Squeeze it sunny-side up.",
+    description:
+      "A soft fried-egg squishy with a smooth white and a round, bouncy yolk. Give it a squeeze and the gooey orange centre oozes through the cracks — oddly satisfying, endlessly repeatable.",
+    available: true,
+    featured: true,
+    images: [local("fried-egg-squishy", "Two fried egg squishies held in hand, one squeezed to show gooey orange yolk, one with a round pink yolk")],
+  },
+  {
+    slug: "duck-egg-squishy",
+    name: "Duck Egg Squishy",
+    price: 12,
+    category: "food",
+    tagline: "Crack the shell, find the runny yolk.",
+    description:
+      "A smooth, egg-shaped squishy that looks just like a real duck egg. Squeeze until the shell cracks to reveal a runny orange yolk inside. Arrives sealed in its own clear pouch.",
+    available: true,
+    featured: true,
+    images: [local("duck-egg-squishy", "Duck egg squishies in clear sealed pouches, one cracked open with a runny orange yolk")],
+  },
+  {
+    slug: "sweet-potato-squishy",
+    name: "Sweet Potato Squishy",
+    price: 15,
+    category: "food",
+    tagline: "Crackly shell, soft centre.",
+    description:
+      "A purple sweet potato squishy with a crackly skin. Squeeze it and the skin breaks apart to reveal a soft, gooey orange centre — the most satisfying crunch-then-squish on the shelf.",
+    available: true,
+    featured: true,
+    images: [
+      local("sweet-potato-squishy", "Two purple sweet potato squishies held in hand, one squeezed open to show a gooey orange centre"),
+      local("sweet-potato-squishy-2", "Sweet potato squishy with a crackly purple shell and a soft orange centre"),
+    ],
+  },
+  {
+    slug: "milk-squishy",
+    name: "Milk Squishy",
+    price: 12,
+    category: "food",
+    tagline: "A carton of calm.",
+    description:
+      "A soft milk-pack squishy printed with a classic cow design. Smooth, pillowy and easy to squeeze, it comes in a resealable clear pouch to keep it clean between squishes.",
+    available: true,
+    images: [local("milk-squishy", "White milk pack squishy with a cow print in a resealable clear pouch")],
+  },
+  {
+    slug: "taro-squishy",
+    name: "Taro Squishy",
+    price: 14,
+    category: "food",
+    tagline: "Big, soft and dreamy lilac.",
+    description:
+      "A large, pillowy taro squishy in a soft lilac colour, finished with a cute taro sticker. Squeeze it, knead it, squish it flat — it bounces right back.",
+    available: true,
+    images: [local("taro-squishy", "Large lilac taro squishy with a taro sticker, held in a clear bag")],
+  },
+  {
+    slug: "chick-squishy",
+    name: "Chick Squishy",
+    price: 10,
+    category: "cute",
+    tagline: "Palm-sized, glossy and blushing.",
+    description:
+      "A round, glossy yellow chick with rosy cheeks and a tiny orange beak. Small enough to fit in your palm, squishy enough to keep in your pocket all day.",
+    available: true,
+    featured: true,
+    images: [local("chick-squishy", "Two glossy yellow chick squishies with rosy cheeks resting in a hand")],
+  },
+  {
+    slug: "taro-squishy-bars",
+    name: "Taro Squishy Bars",
+    price: 15,
+    category: "packs",
+    tagline: "Three lilac bars in one resealable pack.",
+    description:
+      "A pack of soft lilac taro squishy bars in a resealable pouch. Smooth, stretchy and easy to share — keep one on your desk, one in your bag and give one away.",
+    available: true,
+    featured: true,
+    images: [local("taro-squishy-bars", "Pack of three lilac taro squishy bars in a resealable pouch with a taro sticker")],
+  },
+];
+
+/** The slice of a product the cart stores. */
+export const toCartItem = (p: Product) => ({
+  slug: p.slug,
+  name: p.name,
+  price: p.price,
+  image: p.images[0],
+  variantId: p.variantId,
+});
+
+export const formatPrice = (n: number) =>
+  new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(n);
