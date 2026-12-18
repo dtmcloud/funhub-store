@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
-import { isSignedIn } from "@/lib/customerAccount";
+import { fetchStoreCredit, isSignedIn, sharedEndpoints, signedInToken } from "@/lib/customerAccount";
 import {
   checkPending,
   checkoutUrlFor,
@@ -27,6 +27,17 @@ export function PendingPaymentView() {
   const [status, setStatus] = useState<PendingStatus | "checking" | "offline">("checking");
   const [busy, setBusy] = useState<"" | "pay" | "edit" | "cancel">("");
   const [error, setError] = useState("");
+  const [credit, setCredit] = useState<number | null>(null);
+
+  // current balance, straight from Shopify (read-only)
+  useEffect(() => {
+    (async () => {
+      const token = await signedInToken();
+      if (!token) return;
+      const c = await fetchStoreCredit(await sharedEndpoints(), token);
+      if (c) setCredit(c.balance);
+    })().catch(() => {});
+  }, []);
 
   const check = useCallback(async (p: PendingPayment) => {
     setStatus("checking");
@@ -67,7 +78,10 @@ export function PendingPaymentView() {
     : pending.items;
   const subtotal = waitingCart?.subtotal ?? pending.subtotal;
   const discount = waitingCart?.discountTotal ?? pending.discountTotal;
-  const total = waitingCart?.total ?? pending.total;
+  // Always the real price of the items. Shopify's own cart total can drop to $0 once store
+  // credit is picked on the payment page, but credit is only taken when the order is placed
+  // (and re-checked then), so showing $0 here would wrongly look "already paid".
+  const total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
 
   const pay = async () => {
     setBusy("pay");
@@ -160,11 +174,17 @@ export function PendingPaymentView() {
               <dd>−{formatPrice(discount)}</dd>
             </>
           )}
-          <dt>Shipping &amp; store credit</dt>
+          <dt>Shipping</dt>
           <dd className="muted">At payment</dd>
-          <dt className="strong">Total</dt>
+          <dt className="strong">Order total</dt>
           <dd className="strong">{formatPrice(total)}</dd>
         </dl>
+        {!paid && credit !== null && (
+          <p className="muted small pending-credit">
+            Your store credit: <strong>{formatPrice(credit)}</strong>. Choose it on the payment page; it&apos;s only taken
+            when the order is placed. If your balance has changed since, you&apos;ll be asked to pay the difference.
+          </p>
+        )}
       </div>
 
       {error && <p className="warn-text small">{error}</p>}
@@ -211,7 +231,7 @@ export function PendingPaymentLink() {
   return (
     <Link href="/payment" className="panel pending-link">
       <span>
-        <strong>Payment waiting</strong> · {formatPrice(p.total)} from {timeFmt(p.startedAt)}
+        <strong>Payment waiting</strong> · {formatPrice(Math.max(0, p.subtotal - p.discountTotal))} from {timeFmt(p.startedAt)}
       </span>
       <span className="text-link">VIEW →</span>
     </Link>

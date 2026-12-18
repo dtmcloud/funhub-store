@@ -1574,3 +1574,8 @@ button.order-top:focus-visible {
   text-decoration: none;
   color: var(--ink);
 }
+.pending-credit {
+  margin-top: 12px !important;
+  padding: 10px 12px;
+  background: var(--hl);
+}
