@@ -6,7 +6,7 @@ import { SHOPIFY_DOMAIN } from "./shopify";
 
 // Public Client ID from Shopify admin > Sales channels > Headless > Customer Account API.
 // Safe to publish. Empty = accounts switched off (the Account page says "coming soon").
-const DEFAULT_CLIENT_ID = "";
+const DEFAULT_CLIENT_ID = "7d34e821-3819-4c26-b594-843ea6b6a087";
 export const CUSTOMER_CLIENT_ID = process.env.NEXT_PUBLIC_SHOPIFY_CUSTOMER_CLIENT_ID || DEFAULT_CLIENT_ID;
 export const accountsEnabled = CUSTOMER_CLIENT_ID.length > 0 && SHOPIFY_DOMAIN.length > 0;
 
