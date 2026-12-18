@@ -12,11 +12,14 @@ import {
   type ProductImage,
 } from "./products";
 import { shopifyEnabled, storefront } from "./shopify";
+import { TEST_MODE } from "./site";
 
 export type Catalog = {
   products: Product[];
   categories: Category[];
   source: "shopify" | "local";
+  /** why the sample catalogue is being used (test mode only) */
+  note?: string;
 };
 
 type ShopifyProduct = {
@@ -140,17 +143,30 @@ async function loadFromShopify(): Promise<Catalog> {
   return { products, categories, source: "shopify" };
 }
 
+const localCatalog = (note?: string): Catalog => ({
+  products: LOCAL_PRODUCTS,
+  categories: CATEGORY_INFO.filter((c) => LOCAL_PRODUCTS.some((p) => p.category === c.slug)),
+  source: "local",
+  note,
+});
+
 let cached: Promise<Catalog> | null = null;
 
 export function getCatalog(): Promise<Catalog> {
   if (!cached) {
-    cached = shopifyEnabled
-      ? loadFromShopify()
-      : Promise.resolve({
-          products: LOCAL_PRODUCTS,
-          categories: CATEGORY_INFO.filter((c) => LOCAL_PRODUCTS.some((p) => p.category === c.slug)),
-          source: "local",
-        });
+    if (!shopifyEnabled) {
+      cached = Promise.resolve(localCatalog("Shopify not connected"));
+    } else if (TEST_MODE) {
+      // While setting up: never break the site. Fall back to sample products and say why.
+      cached = loadFromShopify().catch((e: unknown) => {
+        const msg = e instanceof Error ? e.message : String(e);
+        console.warn(`[catalog] Shopify unavailable, using sample products: ${msg}`);
+        return localCatalog(/0 products/.test(msg) ? "Shopify connected, but no products are on the Headless channel yet" : `Shopify error: ${msg.slice(0, 120)}`);
+      });
+    } else {
+      // Live: a broken Shopify connection fails the build, so the last good site stays online.
+      cached = loadFromShopify();
+    }
   }
   return cached;
 }

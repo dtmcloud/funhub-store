@@ -1,8 +1,15 @@
 // Minimal Shopify Storefront API client. Safe to use in the browser:
 // it only ever uses the PUBLIC storefront token (or tokenless access).
 
-export const SHOPIFY_DOMAIN = process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN?.replace(/^https?:\/\//, "").replace(/\/$/, "") || "";
-const TOKEN = process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN || "";
+// Funhub's store. Both values are PUBLIC by design (the storefront token can only read
+// products and create carts). Environment variables override them if set.
+const DEFAULT_DOMAIN = "7rc7hz-rc.myshopify.com";
+const DEFAULT_PUBLIC_TOKEN = "94ac80500d9a2cc17d3d0530ac7a7e3a";
+
+export const SHOPIFY_DOMAIN = (process.env.NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN || DEFAULT_DOMAIN)
+  .replace(/^https?:\/\//, "")
+  .replace(/\/$/, "");
+const TOKEN = process.env.NEXT_PUBLIC_SHOPIFY_STOREFRONT_TOKEN || DEFAULT_PUBLIC_TOKEN;
 const API_VERSION = process.env.NEXT_PUBLIC_SHOPIFY_API_VERSION || "2026-07";
 
 // Optional full endpoint override (used for local testing against a mock server)

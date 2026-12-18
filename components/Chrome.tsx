@@ -12,7 +12,7 @@ const ANNOUNCEMENTS = [
 ];
 
 export async function Header() {
-  const { categories, products, source } = await getCatalog();
+  const { categories, products, source, note } = await getCatalog();
   return (
     <header className="header">
       {TEST_MODE && (
@@ -20,7 +20,7 @@ export async function Header() {
           TEST MODE: test payments only &middot;{" "}
           {source === "shopify"
             ? `Shopify connected (${products.length} products)`
-            : "Shopify not connected: showing sample products"}
+            : `${note ?? "Shopify not connected"}: showing sample products`}
         </div>
       )}
       <div className="announce" role="region" aria-label="Store announcements">
