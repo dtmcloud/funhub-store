@@ -1517,3 +1517,33 @@ button.order-top:focus-visible {
   background: #f7f0fb;
   padding: 4px 6px;
 }
+
+/* ===== Back from checkout ===== */
+.checkout-return {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-right: 48px;
+}
+.checkout-return p {
+  margin: 0;
+}
+.checkout-return.warn {
+  background: #fff3ec;
+}
+.checkout-return.ok {
+  background: var(--hl);
+}
+.return-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font: 700 28px/1 var(--font-head);
+  color: var(--ink);
+  cursor: pointer;
+}

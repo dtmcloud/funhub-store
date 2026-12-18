@@ -712,3 +712,19 @@ export function requestReturn(ep: Endpoints, token: string, orderId: string, lin
     },
   );
 }
+
+// ---------- newest order (used to confirm a checkout went through) ----------
+
+const LATEST_ORDER_QUERY = `
+query LatestOrder {
+  customer { orders(first: 1, reverse: true) { nodes { id name processedAt } } }
+}`;
+
+export async function fetchLatestOrder(ep: Endpoints, token: string) {
+  const d = await gql<{ customer: { orders: { nodes: { id: string; name: string; processedAt: string }[] } } }>(
+    ep,
+    token,
+    LATEST_ORDER_QUERY,
+  );
+  return d.customer.orders.nodes[0] ?? null;
+}

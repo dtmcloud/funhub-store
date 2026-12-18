@@ -1,3 +1,4 @@
+import { CheckoutReturnBanner } from "@/components/CheckoutReturn";
 import type { Metadata, Viewport } from "next";
 // Self-hosted fonts (no external font requests at runtime)
 // Chakra Petch: squared, game-style headings that stay clear. Lexend: built for readability.
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </a>
           <Header />
           <main id="main" className="container main">
+            <CheckoutReturnBanner />
             {children}
           </main>
           <Footer />
