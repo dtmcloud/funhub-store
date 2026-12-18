@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import { useCart, type CartItem } from "./CartProvider";
 import { formatPrice } from "@/lib/products";
 import { RedirectOverlay } from "./RedirectOverlay";
+import { closeTab, openPaymentTab, sendTabTo } from "@/lib/paymentWindow";
+import { markPendingSeen, PENDING_PATH } from "@/lib/pendingPayment";
+import { useRouter } from "next/navigation";
 import { fetchAvailability, fetchStockCount, shopifyEnabled } from "@/lib/shopify";
 
 const FREE_SHIPPING_FROM = 100;
@@ -157,10 +160,11 @@ function DiscountBox() {
 }
 
 export function CartView() {
-  const { lines, setQty, remove, clear, ready, busy, error, subtotal, total, discountTotal, checkoutUrl, mode } =
+  const { lines, setQty, remove, clear, ready, busy, error, subtotal, total, discountTotal, checkoutUrl, forgetCart, mode } =
     useCart();
   const [going, setGoing] = useState(false);
   const restore = useCallback(() => setGoing(false), []);
+  const router = useRouter();
   const [checkoutError, setCheckoutError] = useState("");
 
   if (!ready) return <p className="muted">Loading your cart...</p>;
@@ -237,11 +241,22 @@ export function CartView() {
           className="btn btn-primary btn-block"
           disabled={busy || going}
           onClick={async () => {
+            // open the payment tab right away (browsers block tabs opened later)
+            const tab = openPaymentTab();
             setGoing(true);
             setCheckoutError("");
             try {
-              window.location.assign(await checkoutUrl()); // Shopify's secure checkout
+              const url = await checkoutUrl(); // Shopify's secure checkout
+              if (tab) {
+                sendTabTo(tab, url);
+                markPendingSeen();
+                forgetCart();
+                router.push(PENDING_PATH); // this tab follows the payment status
+              } else {
+                window.location.assign(url); // tab blocked: pay in this tab instead
+              }
             } catch (e) {
+              closeTab(tab);
               setCheckoutError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
               setGoing(false);
             }

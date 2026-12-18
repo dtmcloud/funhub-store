@@ -42,6 +42,12 @@ export function writePending(p: PendingPayment | null) {
   } catch {}
 }
 
+/** We're already showing /payment in this tab, so don't redirect there again. */
+export function markPendingSeen() {
+  const p = readPending();
+  if (p) writePending({ ...p, seen: true });
+}
+
 export function snapshot(cart: ShopCart): PendingPayment {
   return {
     cartId: cart.id,

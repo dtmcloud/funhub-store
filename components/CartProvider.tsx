@@ -58,6 +58,8 @@ type CartCtx = {
    * The cart moves to "pending payment" (see lib/pendingPayment) and the main cart resets to 0.
    */
   checkoutUrl: () => Promise<string>;
+  /** After checkout opened in another tab: show the main cart as empty here too. */
+  forgetCart: () => void;
 };
 
 const Ctx = createContext<CartCtx | null>(null);
@@ -242,6 +244,7 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
                 ),
               );
           }).catch(() => {}),
+        forgetCart: () => setCart(null),
         checkoutUrl: () =>
           run(async () => {
             if (!cart || cart.lines.length === 0) throw new Error("Your cart is empty.");
@@ -298,6 +301,7 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
       checkoutUrl: async () => {
         throw new Error("Checkout isn't connected yet (the shop is showing sample products).");
       },
+      forgetCart: () => {},
     };
   }, [mode, ready, busy, error, cart, local, run, shopifyAdd]);
 

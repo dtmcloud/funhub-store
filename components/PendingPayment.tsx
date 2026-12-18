@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useCart } from "./CartProvider";
 import { RedirectOverlay } from "./RedirectOverlay";
+import { closeTab, openPaymentTab, paymentTab, sendTabTo } from "@/lib/paymentWindow";
 import { fetchStoreCredit, isSignedIn, sharedEndpoints, signedInToken } from "@/lib/customerAccount";
 import {
   checkPending,
@@ -41,14 +42,18 @@ export function PendingPaymentView() {
     })().catch(() => {});
   }, []);
 
-  const check = useCallback(async (p: PendingPayment) => {
-    setStatus("checking");
+  // "open" = Shopify payment tab opened from this page is still open
+  const [tab, setTab] = useState<"open" | "closed" | "none">("none");
+  const startedPolling = useRef(Date.now());
+
+  const check = useCallback(async (p: PendingPayment, silent = false) => {
+    if (!silent) setStatus("checking");
     try {
       const st = await checkPending(p);
       if (st.state === "paid" && !p.paid) writePending({ ...p, paid: { orderName: st.orderName }, seen: true });
       setStatus(st);
     } catch {
-      setStatus("offline");
+      if (!silent) setStatus("offline");
     }
   }, []);
 
@@ -56,7 +61,40 @@ export function PendingPaymentView() {
     const p = readPending();
     setPending(p);
     if (p) check(p);
+    const w = paymentTab();
+    if (w && !w.closed) setTab("open");
   }, [check]);
+
+  const isPaid = typeof status === "object" && status.state === "paid";
+
+  // Shopify doesn't call the browser back, so while payment is under way we ask Shopify
+  // every few seconds (cart gone = paid) and watch whether the payment tab was closed.
+  useEffect(() => {
+    if (!pending || isPaid) return;
+    startedPolling.current = Date.now();
+    const poll = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - startedPolling.current > 30 * 60_000) return; // stop after 30 min
+      check(pending, true);
+    }, 4000);
+    const watch = setInterval(() => {
+      const w = paymentTab();
+      setTab((t) => {
+        if (t === "open" && (!w || w.closed)) {
+          check(pending, true); // tab just closed: what happened?
+          return "closed";
+        }
+        return t;
+      });
+    }, 800);
+    const onVisible = () => document.visibilityState === "visible" && check(pending, true);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(poll);
+      clearInterval(watch);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [pending, isPaid, check]);
 
   if (pending === undefined) return null; // first paint: nothing yet (no flash)
 
@@ -86,13 +124,21 @@ export function PendingPaymentView() {
   const total = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
 
   const pay = async () => {
+    const w = openPaymentTab(); // must happen straight away, inside the tap
     setBusy("pay");
     setError("");
     try {
       const url = await checkoutUrlFor(pending.cartId, waitingCart?.checkoutUrl);
-      writePending({ ...pending, seen: false }); // coming back again lands here again
-      window.location.assign(url);
+      if (w) {
+        sendTabTo(w, url);
+        setTab("open");
+        setBusy("");
+      } else {
+        writePending({ ...pending, seen: false }); // pressing Back lands here again
+        window.location.assign(url);
+      }
     } catch (e) {
+      closeTab(w);
       setError(e instanceof Error ? e.message : "Couldn't open checkout.");
       setBusy("");
     }
@@ -111,6 +157,7 @@ export function PendingPaymentView() {
   };
   const cancel = () => {
     if (!window.confirm("Cancel this payment? The items won't be ordered.")) return;
+    closeTab(paymentTab());
     writePending(null);
     router.push("/shop");
   };
@@ -126,6 +173,10 @@ export function PendingPaymentView() {
             <span className="chip-status bad">Couldn&apos;t check: you may be offline</span>
           ) : paid ? (
             <span className="chip-status ok">Paid ✓</span>
+          ) : tab === "open" ? (
+            <span className="chip-status">Payment in progress</span>
+          ) : tab === "closed" ? (
+            <span className="chip-status bad">Payment tab closed · not paid</span>
           ) : (
             <span className="chip-status bad">Waiting for payment</span>
           )}
@@ -141,6 +192,24 @@ export function PendingPaymentView() {
                 : "Your confirmation email has a link to track your order."}
             </p>
           </>
+        ) : tab === "open" ? (
+          <>
+            <div className="pixel-loader" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <p className="h3">FINISH PAYING IN THE SHOPIFY TAB</p>
+            <p className="small">
+              Keep this page open. It updates by itself as soon as Shopify confirms your payment. Please don&apos;t
+              refresh.
+            </p>
+          </>
+        ) : tab === "closed" ? (
+          <p className="small">
+            The payment tab was closed before payment finished. <strong>No order has been placed.</strong> You can try
+            again below.
+          </p>
         ) : (
           <p className="small">
             Your payment wasn&apos;t completed (cancelled, declined, or the connection dropped).{" "}
@@ -207,6 +276,23 @@ export function PendingPaymentView() {
             <Link href="/shop" className="btn" onClick={() => writePending(null)}>
               KEEP SHOPPING
             </Link>
+          </>
+        ) : tab === "open" ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => {
+                try {
+                  paymentTab()?.focus();
+                } catch {}
+              }}
+            >
+              GO TO PAYMENT TAB
+            </button>
+            <button type="button" className="link-btn" onClick={cancel}>
+              CANCEL
+            </button>
           </>
         ) : (
           <>
