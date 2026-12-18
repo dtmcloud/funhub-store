@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useCart } from "./CartProvider";
 import { useEndpoints } from "./Account";
-import { accountsEnabled, isSignedIn, startLogin, type Endpoints } from "@/lib/customerAccount";
+import { accountsEnabled, isSignedIn, signedInToken, startLogin, type Endpoints } from "@/lib/customerAccount";
+import { createCart } from "@/lib/shopifyCart";
+import { checkoutUrlFor, PENDING_PATH, snapshot, writePending } from "@/lib/pendingPayment";
+import { closeTab, openPaymentTab, sendTabTo } from "@/lib/paymentWindow";
+import { useCart } from "./CartProvider";
 import { fetchCreditPacks, type CreditPack } from "@/lib/creditPacks";
 import { formatPrice } from "@/lib/products";
 
 export function BuyCredit({ endpoints }: { endpoints: Endpoints | null }) {
   const { ep } = useEndpoints(endpoints);
-  const { addVariants, mode } = useCart();
+  const { mode } = useCart();
   const router = useRouter();
   const [packs, setPacks] = useState<CreditPack[] | null>(null);
   const [error, setError] = useState("");
+  const [buyError, setBuyError] = useState("");
   const [signedIn, setSignedIn] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -37,11 +41,25 @@ export function BuyCredit({ endpoints }: { endpoints: Endpoints | null }) {
       if (ep) startLogin(ep, "/credit");
       return;
     }
+    // Credit is bought on its own checkout (never mixed into the main cart), so store credit
+    // can be blocked for that checkout without affecting normal orders.
+    const tab = openPaymentTab(); // must open inside the tap
     setBusy(p.variantId);
+    setBuyError("");
     try {
-      await addVariants([{ variantId: p.variantId, qty: 1 }]);
-      router.push("/cart");
+      const token = await signedInToken();
+      const cart = await createCart([{ variantId: p.variantId, qty: 1 }], token);
+      const url = await checkoutUrlFor(cart.id, cart.checkoutUrl);
+      writePending({ ...snapshot(cart), seen: !!tab });
+      if (tab) {
+        sendTabTo(tab, url);
+        router.push(PENDING_PATH);
+      } else {
+        window.location.assign(url);
+      }
     } catch {
+      closeTab(tab);
+      setBuyError("Couldn't open checkout. Please try again.");
       setBusy(null);
     }
   };
@@ -83,16 +101,18 @@ export function BuyCredit({ endpoints }: { endpoints: Endpoints | null }) {
                 disabled={!p.available || busy === p.variantId}
                 onClick={() => buy(p)}
               >
-                {!p.available ? "SOLD OUT" : busy === p.variantId ? "ADDING..." : signedIn ? "BUY CREDIT" : "SIGN IN TO BUY"}
+                {!p.available ? "SOLD OUT" : busy === p.variantId ? "OPENING..." : signedIn ? "BUY CREDIT" : "SIGN IN TO BUY"}
               </button>
             </li>
           );
         })}
       </ul>
+      {buyError && <p className="warn-text">{buyError}</p>}
       <div className="panel credit-terms">
         <p className="label">HOW IT WORKS</p>
         <ol className="small">
-          <li>Pick a pack and pay at checkout (signed in).</li>
+          <li>Pick a pack. Payment opens on its own checkout (your cart isn&apos;t touched).</li>
+          <li>Pay by card, Apple Pay or Google Pay. Store credit can&apos;t be used to buy credit.</li>
           <li>Your credit appears in your account within a few minutes of payment.</li>
           <li>At your next checkout, choose store credit as payment.</li>
         </ol>

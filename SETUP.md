@@ -110,9 +110,21 @@ and Shopify Flow adds the credit. The website never touches anyone's balance.
 - Exclude this product from discount codes (in each discount, apply it to a collection that
   doesn't include the credit product).
 
-### 2. Shopify Flow (Apps > Shopify Flow > Create workflow)
+### 2. Block store credit when buying credit (free payment-rules app)
+Shopify's checkout can hide store credit for chosen products, but only through an app.
+Install a free "hide payment methods" app from the Shopify App Store (search
+"hide payment methods") and add one rule:
+- **If** cart contains a product tagged `credit-pack` **then hide** "Store credit".
+The website buys credit packs on their own checkout, so this never affects normal orders.
+(Hiding store credit also hides Shop Cash on that checkout only.)
+
+### 3. Shopify Flow (Apps > Shopify Flow > Create workflow)
 1. Trigger: **Order paid**
 2. Condition: `Order / Customer` **exists** (guest orders can't hold credit)
+   **AND** `Order / Payment gateway names` **does not include** `shopify_store_credit`
+   (safety net: never give credit for an order that was paid with store credit).
+   On the **else** branch add **Send internal email** to yourself:
+   "Order {{ order.name }} tried to buy credit with store credit - refund it."
 3. Action: **For each** `order.lineItems`
 4. Inside it, condition: `lineItemsForeachitem.sku` **starts with** `CREDIT-`
 5. Action: **Send Admin API request**, mutation **storeCreditAccountCredit**, inputs:
@@ -131,7 +143,7 @@ and Shopify Flow adds the credit. The website never touches anyone's balance.
 ```
 (94608000 seconds = 3 years. Australian gift card rules: purchased credit must last at least 3 years.)
 
-6. Turn the workflow on. Test with a test-mode order while signed in.
+6. Turn the workflow on. Test with a test-mode order while signed in (pay by card).
 
 Every credit shows in the customer's profile (Customers > customer > Store credit) with its
 source, and Flow keeps a run log (Apps > Shopify Flow > Activity).
