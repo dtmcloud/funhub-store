@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
+import { RedirectOverlay } from "./RedirectOverlay";
 import { fetchStoreCredit, isSignedIn, sharedEndpoints, signedInToken } from "@/lib/customerAccount";
 import {
   checkPending,
@@ -28,6 +29,7 @@ export function PendingPaymentView() {
   const [busy, setBusy] = useState<"" | "pay" | "edit" | "cancel">("");
   const [error, setError] = useState("");
   const [credit, setCredit] = useState<number | null>(null);
+  const restoreBusy = useCallback(() => setBusy(""), []);
 
   // current balance, straight from Shopify (read-only)
   useEffect(() => {
@@ -188,6 +190,7 @@ export function PendingPaymentView() {
       </div>
 
       {error && <p className="warn-text small">{error}</p>}
+      <RedirectOverlay show={busy === "pay"} onRestore={restoreBusy} />
 
       <div className="order-actions pending-actions">
         {paid ? (

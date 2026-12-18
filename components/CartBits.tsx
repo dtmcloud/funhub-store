@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useCart, type CartItem } from "./CartProvider";
 import { formatPrice } from "@/lib/products";
+import { RedirectOverlay } from "./RedirectOverlay";
 import { fetchAvailability, fetchStockCount, shopifyEnabled } from "@/lib/shopify";
 
 const FREE_SHIPPING_FROM = 100;
@@ -159,6 +160,7 @@ export function CartView() {
   const { lines, setQty, remove, clear, ready, busy, error, subtotal, total, discountTotal, checkoutUrl, mode } =
     useCart();
   const [going, setGoing] = useState(false);
+  const restore = useCallback(() => setGoing(false), []);
   const [checkoutError, setCheckoutError] = useState("");
 
   if (!ready) return <p className="muted">Loading your cart...</p>;
@@ -247,6 +249,7 @@ export function CartView() {
         >
           {going ? "OPENING CHECKOUT..." : "CHECKOUT"}
         </button>
+        <RedirectOverlay show={going} onRestore={restore} />
         {(checkoutError || error) && <p className="warn-text small">{checkoutError || error}</p>}
         <p className="muted small">Secure checkout by Shopify. Prices in AUD incl. GST.</p>
         <button type="button" className="link-btn" onClick={() => clear()} disabled={busy}>

@@ -131,6 +131,20 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
       .finally(() => setReady(true));
   }, [mode]);
 
+  // Back button can restore this page from memory: re-sync with what's saved now
+  useEffect(() => {
+    if (mode !== "shopify") return;
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      const id = read<string | null>(CART_ID_KEY, null);
+      if (!id) setCart(null);
+      else fetchCart(id).then((c) => keep(c)).catch(() => {});
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
 
   useEffect(() => {
     if (mode === "local" && ready) write(LOCAL_KEY, local);
@@ -234,7 +248,9 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
             const url = await checkoutUrlFor(cart.id, cart.checkoutUrl);
             // the cart now waits for payment on /payment; the main cart starts again at 0
             writePending(snapshot(cart));
-            keep(null);
+            // forget the cart for next time, but leave it on screen: a loading screen covers
+            // the page until Shopify's payment page opens (no flash of an empty cart)
+            write(CART_ID_KEY, null);
             return url;
           }),
       };

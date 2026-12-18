@@ -1579,3 +1579,64 @@ button.order-top:focus-visible {
   padding: 10px 12px;
   background: var(--hl);
 }
+
+/* ===== Taking you to payment ===== */
+.redirect-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(255, 247, 239, 0.97);
+  animation: overlay-in 120ms ease-out;
+}
+.redirect-box {
+  max-width: 380px;
+  text-align: center;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.redirect-box p {
+  margin: 0;
+}
+.pixel-loader {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.pixel-loader span {
+  width: 18px;
+  height: 18px;
+  background: var(--primary);
+  box-shadow: 3px 3px 0 var(--ink);
+  animation: pixel-hop 900ms steps(2, jump-none) infinite;
+}
+.pixel-loader span:nth-child(2) {
+  background: var(--accent);
+  animation-delay: 150ms;
+}
+.pixel-loader span:nth-child(3) {
+  background: var(--purple);
+  animation-delay: 300ms;
+}
+@keyframes pixel-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-loader span {
+    animation: none;
+  }
+}
