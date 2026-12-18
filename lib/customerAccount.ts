@@ -728,3 +728,23 @@ export async function fetchLatestOrder(ep: Endpoints, token: string) {
   );
   return d.customer.orders.nodes[0] ?? null;
 }
+
+/** A valid access token if the customer is signed in (renews an expired one), else undefined. */
+let cachedEndpoints: Promise<Endpoints> | null = null;
+export function sharedEndpoints() {
+  cachedEndpoints ??= discoverEndpoints().catch((e) => {
+    cachedEndpoints = null;
+    throw e;
+  });
+  return cachedEndpoints;
+}
+export async function signedInToken(): Promise<string | undefined> {
+  const t = loadTokens();
+  if (!t) return undefined;
+  if (Date.now() < t.expiresAt - 60_000) return t.access;
+  try {
+    return (await getAccessToken(await sharedEndpoints())) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}

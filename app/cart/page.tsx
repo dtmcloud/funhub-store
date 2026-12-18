@@ -1,3 +1,4 @@
+import { PendingPaymentLink } from "@/components/PendingPayment";
 import type { Metadata } from "next";
 import { CartView } from "@/components/CartBits";
 
@@ -10,6 +11,7 @@ export default function CartPage() {
   return (
     <>
       <h1 className="h1">YOUR CART</h1>
+      <PendingPaymentLink />
       <CartView />
     </>
   );

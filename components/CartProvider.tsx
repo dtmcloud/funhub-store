@@ -2,13 +2,13 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ProductImage } from "@/lib/products";
-import { discoverEndpoints, fetchLatestOrder, getAccessToken, loadTokens, type Endpoints } from "@/lib/customerAccount";
+import { signedInToken } from "@/lib/customerAccount";
+import { checkoutUrlFor, snapshot, writePending } from "@/lib/pendingPayment";
 import {
   addLines,
   createCart,
   fetchCart,
   removeLines,
-  setBuyer,
   setDiscountCodes,
   updateLine,
   type ShopCart,
@@ -53,27 +53,12 @@ type CartCtx = {
   clear: () => Promise<void>;
   applyDiscount: (code: string) => Promise<{ ok: boolean; message: string }>;
   removeDiscount: (code: string) => Promise<void>;
-  /** Returns the Shopify checkout URL (signed-in customers get their details pre-filled). */
+  /**
+   * Returns the Shopify checkout URL (signed-in customers get their details pre-filled).
+   * The cart moves to "pending payment" (see lib/pendingPayment) and the main cart resets to 0.
+   */
   checkoutUrl: () => Promise<string>;
-  /** What happened at checkout, worked out from what Shopify reports when the customer comes back. */
-  checkoutReturn: CheckoutReturn | null;
-  dismissCheckoutReturn: () => void;
 };
-
-/**
- * Shopify deletes a cart once its checkout is paid; an unpaid cart stays.
- * So when someone comes back from checkout (back button, refresh, closed tab):
- *   cart still there  -> payment didn't finish (declined, cancelled, connection lost)
- *   cart gone         -> order placed (confirmed against their newest order if signed in)
- */
-export type CheckoutReturn =
-  | { state: "unfinished"; total: number }
-  | { state: "confirmed"; orderName: string }
-  | { state: "placed" };
-
-type PendingCheckout = { cartId: string; startedAt: number; total: number };
-const PENDING_KEY = "funhub-checkout-v1";
-const MAX_PENDING_MS = 30 * 24 * 3600 * 1000; // unpaid Shopify carts expire after ~30 days
 
 const Ctx = createContext<CartCtx | null>(null);
 const LOCAL_KEY = "funhub-cart-v2";
@@ -96,25 +81,7 @@ const write = (key: string, value: unknown) => {
   } catch {}
 };
 
-const signedInToken = () => {
-  const t = loadTokens();
-  return t && Date.now() < t.expiresAt - 60_000 ? t.access : undefined;
-};
 
-/** Like signedInToken, but renews an expired sign-in (tokens last ~1 hour) instead of giving up. */
-let endpointsPromise: Promise<Endpoints> | null = null;
-async function freshToken(): Promise<string | undefined> {
-  if (!loadTokens()) return undefined;
-  const quick = signedInToken();
-  if (quick) return quick;
-  try {
-    endpointsPromise ??= discoverEndpoints();
-    return (await getAccessToken(await endpointsPromise)) ?? undefined;
-  } catch {
-    endpointsPromise = null;
-    return undefined;
-  }
-}
 
 export function CartProvider({ mode, children }: { mode: "shopify" | "local"; children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
@@ -122,7 +89,6 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
   const [error, setError] = useState("");
   const [local, setLocal] = useState<LocalLine[]>([]);
   const [cart, setCart] = useState<ShopCart | null>(null);
-  const [checkoutReturn, setCheckoutReturn] = useState<CheckoutReturn | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   // Run Shopify cart operations one at a time, so quick taps can't race each other.
@@ -159,49 +125,12 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
       setReady(true);
       return;
     }
-    checkReturn(id).finally(() => setReady(true));
-    // back button from Shopify checkout can restore this page from memory without reloading
-    const onShow = (e: PageTransitionEvent) => {
-      const cur = read<string | null>(CART_ID_KEY, null);
-      if (e.persisted && cur) checkReturn(cur);
-    };
-    window.addEventListener("pageshow", onShow);
-    return () => window.removeEventListener("pageshow", onShow);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    fetchCart(id)
+      .then((c) => keep(c)) // null = cart paid at checkout or expired -> start fresh
+      .catch(() => {})
+      .finally(() => setReady(true));
   }, [mode]);
 
-  async function checkReturn(id: string) {
-    let c: ShopCart | null;
-    try {
-      c = await fetchCart(id); // null = paid at checkout (or expired)
-    } catch {
-      return; // offline etc.: change nothing
-    }
-    keep(c);
-    const pending = read<PendingCheckout | null>(PENDING_KEY, null);
-    if (!pending || pending.cartId !== id) return;
-    if (Date.now() - pending.startedAt > MAX_PENDING_MS) {
-      write(PENDING_KEY, null);
-      return;
-    }
-    if (c && c.lines.length > 0) {
-      setCheckoutReturn({ state: "unfinished", total: c.total });
-      return;
-    }
-    write(PENDING_KEY, null);
-    setCheckoutReturn({ state: "placed" });
-    try {
-      const token = await freshToken();
-      if (!token) return;
-      endpointsPromise ??= discoverEndpoints();
-      const latest = await fetchLatestOrder(await endpointsPromise, token);
-      // orders can take a moment to appear; allow small clock differences
-      if (latest && Date.parse(latest.processedAt) >= pending.startedAt - 5 * 60_000)
-        setCheckoutReturn({ state: "confirmed", orderName: latest.name });
-    } catch {
-      /* keep the "placed" message */
-    }
-  }
 
   useEffect(() => {
     if (mode === "local" && ready) write(LOCAL_KEY, local);
@@ -221,7 +150,7 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
               // cart expired or already checked out: start a new one below
             }
           }
-          keep(await createCart(lines, signedInToken()));
+          keep(await createCart(lines, await signedInToken()));
         } catch (e) {
           setError(e instanceof Error ? e.message : "Couldn't add to cart.");
           throw e;
@@ -248,11 +177,6 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
         busy,
         error,
         lines,
-        checkoutReturn,
-        dismissCheckoutReturn: () => {
-          if (checkoutReturn?.state === "unfinished") write(PENDING_KEY, null);
-          setCheckoutReturn(null);
-        },
         count: cart?.totalQuantity ?? 0,
         subtotal: cart?.subtotal ?? 0,
         total: cart?.total ?? 0,
@@ -306,23 +230,12 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
           }).catch(() => {}),
         checkoutUrl: () =>
           run(async () => {
-            if (!cart) throw new Error("Your cart is empty.");
-            write(PENDING_KEY, { cartId: cart.id, startedAt: Date.now(), total: cart.total } satisfies PendingCheckout);
-            setCheckoutReturn(null);
-            const token = await freshToken();
-            if (token) {
-              try {
-                const url = new URL((await setBuyer(cart.id, token)).checkoutUrl);
-                // tells Shopify checkout the customer is signed in (needed for store credit
-                // and saved addresses); same as Shopify's own Hydrogen storefronts do
-                url.searchParams.set("logged_in", "true");
-                return url.toString();
-              } catch (e) {
-                // not fatal: checkout still works, the customer just types their details
-                console.warn("[checkout] couldn't attach the signed-in customer:", e);
-              }
-            }
-            return cart.checkoutUrl;
+            if (!cart || cart.lines.length === 0) throw new Error("Your cart is empty.");
+            const url = await checkoutUrlFor(cart.id, cart.checkoutUrl);
+            // the cart now waits for payment on /payment; the main cart starts again at 0
+            writePending(snapshot(cart));
+            keep(null);
+            return url;
           }),
       };
     }
@@ -345,8 +258,6 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
       busy: false,
       error,
       lines,
-      checkoutReturn: null,
-      dismissCheckoutReturn: () => {},
       count: lines.reduce((s, l) => s + l.qty, 0),
       subtotal,
       total: subtotal,
@@ -372,7 +283,7 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
         throw new Error("Checkout isn't connected yet (the shop is showing sample products).");
       },
     };
-  }, [mode, ready, busy, error, cart, local, run, shopifyAdd, checkoutReturn]);
+  }, [mode, ready, busy, error, cart, local, run, shopifyAdd]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

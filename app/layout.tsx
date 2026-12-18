@@ -1,4 +1,4 @@
-import { CheckoutReturnBanner } from "@/components/CheckoutReturn";
+import { RETURN_REDIRECT_SCRIPT } from "@/lib/pendingPayment";
 import type { Metadata, Viewport } from "next";
 // Self-hosted fonts (no external font requests at runtime)
 // Chakra Petch: squared, game-style headings that stay clear. Lexend: built for readability.
@@ -37,6 +37,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { source } = await getCatalog();
   return (
     <html lang="en-AU">
+      <head>
+        {/* back from Shopify checkout without paying -> /payment, before anything is drawn */}
+        <script dangerouslySetInnerHTML={{ __html: RETURN_REDIRECT_SCRIPT }} />
+      </head>
       <body>
         <JsonLd
           data={{
@@ -53,7 +57,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </a>
           <Header />
           <main id="main" className="container main">
-            <CheckoutReturnBanner />
             {children}
           </main>
           <Footer />

@@ -1518,32 +1518,59 @@ button.order-top:focus-visible {
   padding: 4px 6px;
 }
 
-/* ===== Back from checkout ===== */
-.checkout-return {
-  position: relative;
+
+/* ===== Pending payment ===== */
+.pending {
   display: grid;
-  gap: 8px;
-  margin-bottom: 20px;
-  padding-right: 48px;
+  gap: 18px;
+  max-width: 640px;
 }
-.checkout-return p {
+.pending p {
   margin: 0;
 }
-.checkout-return.warn {
+.pending-head {
+  display: grid;
+  gap: 10px;
+}
+.pending-head.is-waiting {
   background: #fff3ec;
 }
-.checkout-return.ok {
+.pending-head.is-paid {
   background: var(--hl);
 }
-.return-x {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 44px;
-  height: 44px;
-  border: 0;
-  background: none;
-  font: 700 28px/1 var(--font-head);
+.pending-items li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pending-items .grow {
+  flex: 1;
+}
+.pending-sum {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 3px dashed var(--line);
+}
+.pending-sum dd {
+  margin: 0;
+  text-align: right;
+}
+.pending-sum .strong {
+  font: 700 20px var(--font-head);
+}
+.pending-actions .btn {
+  flex: 1 1 160px;
+}
+.pending-link {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 16px;
+  background: #fff3ec;
+  text-decoration: none;
   color: var(--ink);
-  cursor: pointer;
 }
