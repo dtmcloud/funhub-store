@@ -31,7 +31,7 @@ import {
 import { formatPrice } from "@/lib/products";
 
 /** Endpoints are looked up at build time; if that wasn't possible, look them up now. */
-function useEndpoints(initial: Endpoints | null) {
+export function useEndpoints(initial: Endpoints | null) {
   const [ep, setEp] = useState<Endpoints | null>(initial);
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -537,6 +537,9 @@ function CreditTab({ credit }: { credit: StoreCredit | null }) {
       <div className="panel center">
         <p className="h3">STORE CREDIT</p>
         <p className="muted">Store credit isn&apos;t available right now. Any credit you have is safe and can be used at checkout when signed in.</p>
+        <Link href="/credit" className="btn btn-small">
+          BUY CREDIT
+        </Link>
       </div>
     );
   }
@@ -548,9 +551,14 @@ function CreditTab({ credit }: { credit: StoreCredit | null }) {
         <p className="muted small">
           Sign in before checkout and your credit appears as a payment option. It&apos;s held securely by Shopify.
         </p>
-        <Link href="/shop" className="btn btn-primary btn-small">
-          SPEND IT
-        </Link>
+        <div className="order-actions">
+          <Link href="/shop" className="btn btn-primary btn-small">
+            SPEND IT
+          </Link>
+          <Link href="/credit" className="btn btn-small">
+            TOP UP
+          </Link>
+        </div>
       </div>
       <h2 className="h2">CREDIT HISTORY</h2>
       {credit.transactions.length === 0 ? (

@@ -27,6 +27,7 @@ export type CartItem = {
 export type UiLine = {
   key: string; // Shopify cart line id, or product slug in local mode
   slug: string;
+  href: string;
   name: string;
   qty: number;
   unitPrice: number;
@@ -162,6 +163,7 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
       const lines: UiLine[] = (cart?.lines ?? []).map((l) => ({
         key: l.lineId,
         slug: l.slug,
+        href: l.href,
         name: l.name,
         qty: l.qty,
         unitPrice: l.unitPrice,
@@ -245,6 +247,7 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
     const lines: UiLine[] = local.map((l) => ({
       key: l.slug,
       slug: l.slug,
+      href: `/products/${l.slug}`,
       name: l.name,
       qty: l.qty,
       unitPrice: l.price,

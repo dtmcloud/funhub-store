@@ -1434,3 +1434,53 @@ button.order-top:focus-visible {
     font-size: 11px;
   }
 }
+
+/* ===== Buy credit ===== */
+.credit-packs {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.credit-pack {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.credit-pack p {
+  margin: 0;
+}
+.credit-pack.has-bonus {
+  background: #fffdf3;
+}
+.bonus-badge {
+  position: absolute;
+  top: -12px;
+  right: -6px;
+  background: var(--primary);
+  color: #fff;
+  font: 700 14px var(--font-head);
+  padding: 6px 10px;
+  transform: rotate(3deg);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.pack-pay {
+  font-size: 16px;
+}
+.bonus-text {
+  color: var(--accent);
+  font-weight: 700;
+}
+.credit-terms ol {
+  list-style: decimal;
+  margin: 0 0 8px;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.credit-terms p {
+  margin: 0;
+}

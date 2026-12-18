@@ -1,3 +1,4 @@
+import { creditFromSku } from "./creditPacks";
 // Shopify Cart API (Storefront API) — runs in the browser with the PUBLIC token.
 // The cart lives in Shopify from the first "add", so discount codes, real totals
 // and stock checks happen on our site before the shopper reaches checkout.
@@ -10,6 +11,7 @@ export type ShopCartLine = {
   lineId: string;
   variantId: string;
   slug: string;
+  href: string;
   name: string;
   qty: number;
   unitPrice: number;
@@ -45,6 +47,8 @@ const CART_FIELDS = `
       merchandise {
         ... on ProductVariant {
           id
+          title
+          sku
           image { url(transform: { maxWidth: 160, maxHeight: 160, crop: CENTER }) }
           product { handle title featuredImage { url(transform: { maxWidth: 160, maxHeight: 160, crop: CENTER }) } }
         }
@@ -68,6 +72,8 @@ type RawCart = {
       discountAllocations: { discountedAmount: { amount: string } }[];
       merchandise: {
         id: string;
+        title: string;
+        sku: string | null;
         image: { url: string } | null;
         product: { handle: string; title: string; featuredImage: { url: string } | null };
       };
@@ -93,7 +99,12 @@ function mapCart(c: RawCart, warnings: string[] = []): ShopCart {
       lineId: l.id,
       variantId: l.merchandise.id,
       slug: l.merchandise.product.handle,
-      name: l.merchandise.product.title,
+      // credit packs have no product page; they link back to /credit and show which pack
+      href: creditFromSku(l.merchandise.sku) !== null ? "/credit" : `/products/${l.merchandise.product.handle}`,
+      name:
+        l.merchandise.title && l.merchandise.title !== "Default Title"
+          ? `${l.merchandise.product.title} (${l.merchandise.title})`
+          : l.merchandise.product.title,
       qty: l.quantity,
       unitPrice: num(l.cost.amountPerQuantity.amount),
       lineTotal: num(l.cost.totalAmount.amount),

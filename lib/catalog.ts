@@ -2,6 +2,7 @@
 // otherwise uses the sample products in lib/products.ts.
 // Every page calls getCatalog(); the result is cached for the whole build.
 
+import { CREDIT_PACK_TAG } from "./creditPacks";
 import "server-only";
 import {
   CATEGORY_INFO,
@@ -119,7 +120,11 @@ async function loadFromShopify(): Promise<Catalog> {
     cursor = data.products.pageInfo.hasNextPage ? data.products.pageInfo.endCursor : null;
   } while (cursor);
 
-  const products = all.filter((p) => p.images.nodes.length > 0 && p.variants.nodes.length > 0).map(mapProduct);
+  // Store-credit packs (tag "credit-pack") are sold on /credit only, never listed in the shop or sitemap.
+  const products = all
+    .filter((p) => !p.tags.some((t) => t.toLowerCase() === CREDIT_PACK_TAG))
+    .filter((p) => p.images.nodes.length > 0 && p.variants.nodes.length > 0)
+    .map(mapProduct);
   if (products.length === 0) {
     throw new Error(
       "Shopify returned 0 products with photos. In Shopify admin, make sure each product is Active, has a photo, " +

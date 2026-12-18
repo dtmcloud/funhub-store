@@ -101,6 +101,9 @@ export async function Footer() {
               <Link href="/account">My orders</Link>
             </li>
             <li>
+              <Link href="/credit">Store credit</Link>
+            </li>
+            <li>
               <Link href="/cart">Cart</Link>
             </li>
           </ul>

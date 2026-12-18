@@ -85,3 +85,54 @@ On your phone: www.funhub.com.au > add a squishy > **Checkout** > pay with 4242 
 - [ ] Cloudflare > funhub-store > Settings > Build > Build variables: set `NEXT_PUBLIC_TEST_MODE` to `0` > **Deployments > Retry**
 - [ ] Shipping, returns and contact details pages match your real policies
 - [ ] Add the site to **Google Search Console** and submit `https://www.funhub.com.au/sitemap.xml`
+
+## Selling store credit (top-ups with bonus)
+
+The website only shows the packs and puts them in the cart. Shopify takes the payment,
+and Shopify Flow adds the credit. The website never touches anyone's balance.
+
+### 1. Create the credit product (Shopify admin > Products > Add product)
+- Title: `Store credit top-up`
+- Tag: `credit-pack`
+- Untick "This is a physical product" (no shipping)
+- Sales channels: tick **Headless**
+- Add one variant per pack (option name `Pack`):
+
+| Variant (Pack) | Price | SKU          | Compare-at (optional) |
+|----------------|-------|--------------|-----------------------|
+| Normal         | 50    | CREDIT-50    |                       |
+| Promo          | 50    | CREDIT-100   |                       |
+
+- **SKU = how many dollars of credit the customer gets.** `CREDIT-100` = $100 credit.
+- Change price or SKU any time; the /credit page updates instantly (no rebuild).
+- A SKU that doesn't match `CREDIT-<number>` is hidden from the page (safety against typos).
+- Inventory: don't track quantity.
+- Exclude this product from discount codes (in each discount, apply it to a collection that
+  doesn't include the credit product).
+
+### 2. Shopify Flow (Apps > Shopify Flow > Create workflow)
+1. Trigger: **Order paid**
+2. Condition: `Order / Customer` **exists** (guest orders can't hold credit)
+3. Action: **For each** `order.lineItems`
+4. Inside it, condition: `lineItemsForeachitem.sku` **starts with** `CREDIT-`
+5. Action: **Send Admin API request**, mutation **storeCreditAccountCredit**, inputs:
+
+```
+{
+  "id": "{{ order.customer.id }}",
+  "creditInput": {
+    "creditAmount": {
+      "amount": "{{ lineItemsForeachitem.sku | remove: 'CREDIT-' | times: lineItemsForeachitem.quantity }}",
+      "currencyCode": "AUD"
+    },
+    "expiresAt": "{{ 'now' | date: '%s' | plus: 94608000 | date: '%Y-%m-%d' }}"
+  }
+}
+```
+(94608000 seconds = 3 years. Australian gift card rules: purchased credit must last at least 3 years.)
+
+6. Turn the workflow on. Test with a test-mode order while signed in.
+
+Every credit shows in the customer's profile (Customers > customer > Store credit) with its
+source, and Flow keeps a run log (Apps > Shopify Flow > Activity).
+If a top-up order is refunded, remove the credit in the customer's profile.

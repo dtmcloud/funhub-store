@@ -182,14 +182,14 @@ export function CartView() {
       <ul className={busy ? "cart-lines is-busy" : "cart-lines"}>
         {lines.map((l) => (
           <li key={l.key} className="panel cart-line">
-            <Link href={`/products/${l.slug}`} className="cart-thumb">
+            <Link href={l.href} className="cart-thumb">
               {l.imageUrl && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="photo" src={l.imageUrl} alt={l.name} width={160} height={160} loading="lazy" />
               )}
             </Link>
             <div className="cart-info">
-              <Link href={`/products/${l.slug}`} className="h4">
+              <Link href={l.href} className="h4">
                 {l.name}
               </Link>
               <span className="muted">{formatPrice(l.unitPrice)} each</span>
