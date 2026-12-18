@@ -1484,3 +1484,36 @@ button.order-top:focus-visible {
 .credit-terms p {
   margin: 0;
 }
+.signin-check {
+  margin-top: 16px;
+  text-align: left;
+  width: 100%;
+  max-width: 460px;
+}
+.signin-check summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--purple);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.signin-check dl {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+}
+.signin-check dt {
+  font: 700 12px var(--font-head);
+  color: var(--purple);
+  margin-top: 8px;
+}
+.signin-check dd {
+  margin: 0;
+  word-break: break-all;
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+  background: #f7f0fb;
+  padding: 4px 6px;
+}

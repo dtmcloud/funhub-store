@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useCart } from "./CartProvider";
 import {
   accountsEnabled,
+  CUSTOMER_CLIENT_ID,
   createAddress,
   deleteAddress,
   discoverEndpoints,
@@ -168,6 +169,7 @@ export function AccountView({ endpoints }: { endpoints: Endpoints | null }) {
         <button type="button" className="btn btn-primary" onClick={() => startLogin(ep)}>
           CONTINUE WITH EMAIL
         </button>
+        <SignInCheck ep={ep} />
       </div>
     );
   }
@@ -210,6 +212,31 @@ export function AccountView({ endpoints }: { endpoints: Endpoints | null }) {
       {tab === "addresses" && <AddressesTab addresses={d.addresses} withToken={withToken} />}
       {tab === "profile" && <ProfileTab data={d} withToken={withToken} />}
     </div>
+  );
+}
+
+/** Shows what the site sends to Shopify, so it can be compared with the Customer Account API settings. */
+function SignInCheck({ ep }: { ep: Endpoints }) {
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+  if (!origin) return null;
+  return (
+    <details className="signin-check small">
+      <summary>Trouble signing in?</summary>
+      <p className="muted">These must match Shopify admin &gt; Headless &gt; Customer Account API:</p>
+      <dl>
+        <dt>Client ID</dt>
+        <dd>{CUSTOMER_CLIENT_ID}</dd>
+        <dt>Callback URI</dt>
+        <dd>{origin}/account/callback</dd>
+        <dt>JavaScript origin</dt>
+        <dd>{origin}</dd>
+        <dt>Logout URI</dt>
+        <dd>{origin}/account</dd>
+        <dt>Sign-in page</dt>
+        <dd>{new URL(ep.authorization).host + new URL(ep.authorization).pathname}</dd>
+      </dl>
+    </details>
   );
 }
 
