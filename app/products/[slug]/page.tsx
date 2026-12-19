@@ -122,7 +122,7 @@ export default async function ProductPage({ params }: Props) {
           <AddToCart item={toCartItem(p)} available={p.available} />
           <ul className="specs">
             <li>&#9654; A gift that makes two smiles</li>
-            <li>&#9654; Shipping Australia-wide</li>
+            <li>&#9654; Dispatched in {SITE.dispatch}</li>
             <li>&#9654; Free shipping over $100</li>
           </ul>
         </div>

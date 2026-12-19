@@ -2,9 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { CartCount } from "./CartBits";
 import { getCatalog } from "@/lib/catalog";
+import { getContent, POLICY_LABEL } from "@/lib/content";
 import { SITE, TEST_MODE } from "@/lib/site";
 
-const ANNOUNCEMENTS = ["ONE GIFT, TWO SMILES", "FREE SHIPPING OVER $100", "AUSTRALIAN BASED", "SHIPPING AUSTRALIA-WIDE"];
+const ANNOUNCEMENTS = [
+  "ONE GIFT, TWO SMILES",
+  "FREE SHIPPING OVER $100",
+  `DISPATCHED IN ${SITE.dispatch.toUpperCase()}`,
+  "AUSTRALIAN BASED",
+];
 
 export async function Header() {
   const { categories, products, source, note } = await getCatalog();
@@ -64,6 +70,8 @@ export async function Header() {
 
 export async function Footer() {
   const { categories } = await getCatalog();
+  const { policies, articles } = await getContent();
+
   return (
     <footer className="footer">
       <div className="container footer-grid">
@@ -75,29 +83,50 @@ export async function Footer() {
             <span className="sr-only">{SITE.name}</span>
           </p>
           <p className="muted">{SITE.description}</p>
+          <p className="small">
+            <a href={`mailto:${SITE.email}`} className="text-link">
+              {SITE.email}
+            </a>
+          </p>
         </div>
         <div>
           <p className="h4">SHOP</p>
           <ul>
+            <li>
+              <Link href="/shop">All squishies</Link>
+            </li>
             {categories.map((c) => (
               <li key={c.slug}>
                 <Link href={`/category/${c.slug}`}>{c.name}</Link>
               </li>
             ))}
+            {articles.length > 0 && (
+              <li>
+                <Link href="/blog">Gift guides</Link>
+              </li>
+            )}
           </ul>
         </div>
         <div>
-          <p className="h4">INFO</p>
+          <p className="h4">HELP</p>
           <ul>
             <li>
               <Link href="/about">About us</Link>
             </li>
             <li>
-              <Link href="/account">My orders</Link>
+              <Link href="/faq">FAQ</Link>
             </li>
             <li>
-              <Link href="/cart">Cart</Link>
+              <Link href="/contact">Contact us</Link>
             </li>
+            <li>
+              <Link href="/account">My orders</Link>
+            </li>
+            {policies.map((p) => (
+              <li key={p.handle}>
+                <Link href={`/policies/${p.handle}`}>{POLICY_LABEL[p.handle] ?? p.title}</Link>
+              </li>
+            ))}
           </ul>
         </div>
       </div>

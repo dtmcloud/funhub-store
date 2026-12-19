@@ -1,6 +1,11 @@
 export const SITE = {
   name: "Funhub",
   slogan: "One gift, two smiles",
+  // Customer contact address (forwarded to the owner's inbox by Cloudflare Email Routing)
+  email: "contact@funhub.com.au",
+  dispatch: "1–2 business days",
+  // Full links to social profiles (Instagram, TikTok, Facebook...). Google uses them to confirm the brand.
+  socials: [] as string[],
   description:
     "Funhub is an Australian company making fun, squishy toys for the people you love. One gift, two smiles. Shipping across Australia.",
   // Live address. Can be overridden with NEXT_PUBLIC_SITE_URL, but doesn't need to be.
