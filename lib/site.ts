@@ -7,7 +7,7 @@ export const SITE = {
   // Full links to social profiles (Instagram, TikTok, Facebook...). Google uses them to confirm the brand.
   socials: [] as string[],
   description:
-    "Funhub is an Australian company making fun, squishy toys for the people you love. One gift, two smiles. Shipping across Australia.",
+    "Funhub is an Australian company bringing you the fun, viral toys everyone's talking about, picked for the people you love. One gift, two smiles.",
   // Live address. Can be overridden with NEXT_PUBLIC_SITE_URL, but doesn't need to be.
   url: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.funhub.com.au").replace(/\/$/, ""),
 };

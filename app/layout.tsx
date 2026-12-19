@@ -20,7 +20,7 @@ const rubik = localFont({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
-    default: `${SITE.name} | Squishy Toys & Gifts Australia · ${SITE.slogan}`,
+    default: `${SITE.name} | Viral & Trending Toys Australia · ${SITE.slogan}`,
     template: `%s | ${SITE.name}`,
   },
   description: SITE.description,

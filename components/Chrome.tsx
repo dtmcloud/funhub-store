@@ -93,7 +93,7 @@ export async function Footer() {
           <p className="h4">SHOP</p>
           <ul>
             <li>
-              <Link href="/shop">All squishies</Link>
+              <Link href="/shop">All toys</Link>
             </li>
             {categories.map((c) => (
               <li key={c.slug}>

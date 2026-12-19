@@ -300,7 +300,7 @@ function OrdersTab({ data, withToken, call }: { data: AccountData; withToken: Wi
     return (
       <div className="panel center">
         <p className="h3">NO ORDERS YET</p>
-        <p className="muted">Your squishies will show up here after your first order.</p>
+        <p className="muted">Your orders will show up here after your first purchase.</p>
         <Link href="/shop" className="btn btn-primary">
           START SHOPPING
         </Link>
@@ -943,7 +943,7 @@ function ProfileTab({ data, withToken }: { data: AccountData; withToken: WithTok
       <div className="panel address-form">
         <p className="label">NEWS &amp; DEALS</p>
         <p className="small">
-          {subscribed ? "You get our emails about new squishies and deals." : "Get emails about new squishies and deals."}
+          {subscribed ? "You get our emails about new toys and deals." : "Get emails about new toys and deals."}
         </p>
         <button
           type="button"

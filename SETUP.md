@@ -15,8 +15,8 @@ Time needed: about 45 minutes, plus waiting for the domain to switch over (usual
 - Open each product and drag in its photo from the `photos` folder. Sweet Potato gets both `-1` and `-2`; put `-1` first.
 - On each product, check **Price**, **Inventory** (set to 20 for now) and **Weight**. Shipping rates need a weight.
 - The **first paragraph** of each description is the short tagline shown on product cards. The rest is the full description.
-- The **Type** field (Food Squishies / Cute Critters / Multi-packs) sets the category on the site.
-- The **tag `featured`** puts a product in "Best squeezers" on the home page.
+- The **Product type** field sets the category on the site. Any new type (e.g. Fidget Toys, Plushies) becomes its own category page automatically.
+- The **tag `featured`** puts a product in the big photos at the top of the home page (first 3) and in "Fan favourites".
 
 **1.2 Connect the Headless channel**
 - Shopify App Store > install **Headless** (free) > **Create storefront**.
@@ -74,7 +74,7 @@ A Worker can only use your own domain if Cloudflare manages the domain's DNS. Yo
 
 ## 6. Place a test order
 
-On your phone: www.funhub.com.au > add a squishy > **Checkout** > pay with 4242 4242 4242 4242. The order appears in Shopify > Orders, marked as a test order.
+On your phone: www.funhub.com.au > add a toy > **Checkout** > pay with 4242 4242 4242 4242. The order appears in Shopify > Orders, marked as a test order.
 
 ---
 

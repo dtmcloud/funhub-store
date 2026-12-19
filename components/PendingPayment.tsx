@@ -104,7 +104,7 @@ export function PendingPaymentView() {
         <p className="h3">NO PAYMENTS WAITING</p>
         <p className="muted">You don&apos;t have an unfinished checkout.</p>
         <Link href="/shop" className="btn btn-primary">
-          SHOP SQUISHIES
+          SHOP TOYS
         </Link>
       </div>
     );

@@ -58,8 +58,8 @@ export const categoryForType = (type: string): Category => {
   const t = type.trim();
   const hit = CATEGORY_INFO.find((c) => c.name.toLowerCase() === t.toLowerCase() || c.slug === slugify(t));
   if (hit) return hit;
-  const name = t || "Squishies";
-  return { slug: slugify(name), name, blurb: `Shop our ${name.toLowerCase()}.` };
+  const name = t || "Toys";
+  return { slug: slugify(name), name, blurb: `Fun ${name.toLowerCase()} picked by Funhub to make the people you love smile.` };
 };
 
 // ---------- built-in sample catalogue (used until Shopify is connected) ----------

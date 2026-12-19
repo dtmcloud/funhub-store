@@ -1,6 +1,6 @@
 # Funhub: One gift, two smiles
 
-Online shop for Funhub, an Australian company selling fun squishy toys.
+Online shop for Funhub, an Australian company selling fun, viral and trending toys.
 Live at **https://www.funhub.com.au** (Cloudflare), with products, cart, checkout and
 customer accounts from **Shopify** (Headless channel).
 

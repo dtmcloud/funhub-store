@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Breadcrumbs, JsonLd } from "@/components/Chrome";
 import { OG_IMAGE, SITE } from "@/lib/site";
 
-const DESCRIPTION = `Contact Funhub, an Australian squishy toy and gift shop. Email ${SITE.email} and we'll get back to you.`;
+const DESCRIPTION = `Contact Funhub, an Australian toy and gift shop. Email ${SITE.email} and we'll get back to you.`;
 
 export const metadata: Metadata = {
   title: "Contact Us",
@@ -29,7 +29,7 @@ export default function ContactPage() {
       <div className="panel prose about">
         <p className="lead">We&apos;d love to hear from you.</p>
         <p>
-          Questions about a gift, an order or a squishy? Send us an email and the Funhub team will get back to you as
+          Questions about a gift, an order or a toy? Send us an email and the Funhub team will get back to you as
           soon as we can.
         </p>
         <p className="contact-email">

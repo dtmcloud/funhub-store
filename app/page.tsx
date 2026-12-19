@@ -9,12 +9,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-// Hero collage picks these products first (by Shopify handle); falls back to featured ones
-const HERO_PICKS = ["sweet-potato-squishy", "chick-squishy", "fried-egg-squishy"];
-
 export default async function HomePage() {
   const { products, categories } = await getCatalog();
-  const picks = HERO_PICKS.map((s) => products.find((p) => p.slug === s)).filter((p) => p !== undefined);
+  // Big photos at the top: the first 3 products tagged "featured" in Shopify (then any others)
+  const picks: typeof products = [];
   for (const p of [...featured(products), ...products]) {
     if (picks.length >= 3) break;
     if (!picks.includes(p)) picks.push(p);
@@ -27,17 +25,17 @@ export default async function HomePage() {
     <>
       <section className="hero panel">
         <div className="hero-copy">
-          <p className="eyebrow">SQUISHY TOYS &amp; GIFTS &middot; AUSTRALIA</p>
+          <p className="eyebrow">VIRAL TOYS &amp; GIFTS &middot; AUSTRALIA</p>
           <h1 className="h1">ONE GIFT, TWO SMILES</h1>
           <p className="lead">
-            Soft, squishy toys for the people you love. Fun to give, and even more fun to squeeze.
+            The fun, trending toys everyone&apos;s talking about, picked to make the people you love smile.
           </p>
           <div className="hero-cta">
             <Link href="/shop" className="btn btn-primary">
               SHOP GIFTS
             </Link>
-            <Link href="/category/food" className="btn">
-              FOOD SQUISHIES
+            <Link href="/about" className="btn">
+              OUR STORY
             </Link>
           </div>
         </div>
@@ -63,7 +61,7 @@ export default async function HomePage() {
       <section aria-labelledby="featured">
         <div className="section-head">
           <h2 id="featured" className="h2">
-            BEST SQUEEZERS
+            FAN FAVOURITES
           </h2>
           <Link href="/shop" className="more">
             VIEW ALL &#9654;
@@ -74,7 +72,7 @@ export default async function HomePage() {
 
       <section aria-labelledby="cats">
         <h2 id="cats" className="h2">
-          PICK YOUR SQUEEZE
+          SHOP BY TYPE
         </h2>
         <div className="cat-grid">
           {categories.map((c) => {

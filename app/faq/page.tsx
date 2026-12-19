@@ -5,10 +5,10 @@ import { getContent } from "@/lib/content";
 import { OG_IMAGE, SITE } from "@/lib/site";
 
 const DESCRIPTION =
-  "Answers about Funhub squishy toys and gifts: who they're for, shipping across Australia, tracking your order, store credit and returns.";
+  "Answers about Funhub toys and gifts: who they're for, shipping across Australia, tracking your order, store credit and returns.";
 
 export const metadata: Metadata = {
-  title: "FAQ: Squishy Toys & Gifts",
+  title: "FAQ: Viral Toys & Gifts",
   description: DESCRIPTION,
   alternates: { canonical: "/faq" },
   openGraph: { title: `${SITE.name} FAQ`, description: DESCRIPTION, url: "/faq", images: [OG_IMAGE] },
@@ -22,11 +22,11 @@ export default async function FaqPage() {
   // in the policies written in Shopify, so it's linked rather than repeated here.
   const faqs: { q: string; a: string; link?: { href: string; label: string } }[] = [
     {
-      q: "What is a squishy toy?",
-      a: "A squishy is a soft, squeezable toy that slowly bounces back to its shape. Ours come in fun designs like food and cute little animals, and they're lovely to hold, squeeze and display.",
+      q: "What kind of toys do you sell?",
+      a: "Fun, viral toys: the trending toys everyone's talking about on TikTok and social media, like squishies and other playful finds. We pick toys that are fun to give, fun to play with and easy to love.",
     },
     {
-      q: "Who are Funhub squishies for?",
+      q: "Who are Funhub toys for?",
       a: "Anyone who could use a smile: friends, family, partners, workmates or yourself. They make a sweet little gift for birthdays, thank-yous, cheer-ups or just because.",
     },
     {

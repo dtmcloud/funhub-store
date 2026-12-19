@@ -5,7 +5,7 @@ import { dateFmt, getContent } from "@/lib/content";
 import { OG_IMAGE, SITE } from "@/lib/site";
 
 const DESCRIPTION =
-  "Gift guides and stories from Funhub: fun squishy gift ideas for the people you love, from an Australian team. One gift, two smiles.";
+  "Gift guides and stories from Funhub: fun toy gift ideas for the people you love, from an Australian team. One gift, two smiles.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { articles } = await getContent();

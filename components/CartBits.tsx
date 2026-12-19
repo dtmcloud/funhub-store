@@ -173,7 +173,7 @@ export function CartView() {
     return (
       <div className="panel center">
         <p className="h3">YOUR CART IS EMPTY</p>
-        <p className="muted">Nothing to squeeze yet.</p>
+        <p className="muted">Your cart is empty.</p>
         <Link href="/shop" className="btn btn-primary">
           START SHOPPING
         </Link>

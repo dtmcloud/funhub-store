@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const img = p.images[0];
   return {
     // a Shopify SEO title is used exactly as written (it usually already ends in "| Funhub")
-    title: p.seoTitle ? { absolute: p.seoTitle } : `${p.name}: Squishy Toy Gift`,
+    title: p.seoTitle ? { absolute: p.seoTitle } : `${p.name}: Fun Toy & Gift`,
     description,
     alternates: { canonical: `/products/${p.slug}` },
     openGraph: {
@@ -131,7 +131,7 @@ export default async function ProductPage({ params }: Props) {
       {related.length > 0 && (
         <section aria-labelledby="related">
           <h2 id="related" className="h2">
-            YOU MIGHT ALSO SQUEEZE
+            YOU MIGHT ALSO LIKE
           </h2>
           <ProductGrid products={related} />
         </section>

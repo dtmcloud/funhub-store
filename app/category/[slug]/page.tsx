@@ -21,9 +21,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!cat) return {};
   const { products } = await getCatalog();
   const first = inCategory(products, slug)[0];
-  const description = clip(`${cat.blurb} Squishy toys and gifts from ${SITE.name}, shipping across Australia.`);
+  const description = clip(`${cat.blurb} Fun, trending toys and gifts from ${SITE.name}, shipping across Australia.`);
   return {
-    title: `${cat.name}: Squishy Toys & Gifts`,
+    title: `${cat.name}: Fun Toys & Gifts`,
     description,
     alternates: { canonical: `/category/${cat.slug}` },
     openGraph: {

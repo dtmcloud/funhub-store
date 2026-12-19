@@ -106,7 +106,7 @@ export default async function ArticlePage({ params }: Props) {
         <div className="panel rich-text" dangerouslySetInnerHTML={{ __html: a.contentHtml }} />
         <div className="post-cta panel">
           <p className="h3">ONE GIFT, TWO SMILES</p>
-          <p>Find a little squishy that says &ldquo;I was thinking of you&rdquo;.</p>
+          <p>Find a fun little toy that says &ldquo;I was thinking of you&rdquo;.</p>
           <Link href="/shop" className="btn btn-primary">
             SHOP GIFTS
           </Link>
