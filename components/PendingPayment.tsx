@@ -111,7 +111,6 @@ export function PendingPaymentView() {
   }
 
   const paid = typeof status === "object" && status.state === "paid";
-  const isCreditPurchase = pending.items.every((i) => i.href === "/credit");
   const waitingCart = typeof status === "object" && status.state === "waiting" ? status.cart : null;
   // show Shopify's latest numbers when we have them, otherwise what they had at checkout
   const items = waitingCart
@@ -300,11 +299,9 @@ export function PendingPaymentView() {
             <button type="button" className="btn btn-primary" disabled={!!busy || status === "checking"} onClick={pay}>
               {busy === "pay" ? "OPENING..." : "COMPLETE PAYMENT"}
             </button>
-            {!isCreditPurchase && (
-              <button type="button" className="btn" disabled={!!busy} onClick={edit}>
-                {busy === "edit" ? "MOVING..." : "EDIT ITEMS"}
-              </button>
-            )}
+            <button type="button" className="btn" disabled={!!busy} onClick={edit}>
+              {busy === "edit" ? "MOVING..." : "EDIT ITEMS"}
+            </button>
             <button type="button" className="link-btn" disabled={!!busy} onClick={cancel}>
               CANCEL
             </button>

@@ -1,4 +1,3 @@
-import { creditFromSku } from "./creditPacks";
 // Shopify Cart API (Storefront API) — runs in the browser with the PUBLIC token.
 // The cart lives in Shopify from the first "add", so discount codes, real totals
 // and stock checks happen on our site before the shopper reaches checkout.
@@ -99,8 +98,7 @@ function mapCart(c: RawCart, warnings: string[] = []): ShopCart {
       lineId: l.id,
       variantId: l.merchandise.id,
       slug: l.merchandise.product.handle,
-      // credit packs have no product page; they link back to /credit and show which pack
-      href: creditFromSku(l.merchandise.sku) !== null ? "/credit" : `/products/${l.merchandise.product.handle}`,
+      href: `/products/${l.merchandise.product.handle}`,
       name:
         l.merchandise.title && l.merchandise.title !== "Default Title"
           ? `${l.merchandise.product.title} (${l.merchandise.title})`
