@@ -3,11 +3,16 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/Chrome";
 import { ProductGrid } from "@/components/ProductCard";
 import { getCatalog } from "@/lib/catalog";
+import { OG_IMAGE } from "@/lib/site";
+
+const DESCRIPTION =
+  "Shop every Funhub squishy toy: food squishies, cute critters and multi-packs. Fun gifts for the people you love, shipping across Australia.";
 
 export const metadata: Metadata = {
-  title: "Shop all",
-  description: "Shop every Funhub squishy — fried egg, duck egg, sweet potato, taro and milk squishies, glossy chicks and multi-packs. Fast shipping across Australia.",
+  title: "Shop All Squishy Toys & Gifts",
+  description: DESCRIPTION,
   alternates: { canonical: "/shop" },
+  openGraph: { title: "Shop all squishy toys", description: DESCRIPTION, url: "/shop", images: [OG_IMAGE] },
 };
 
 export default async function ShopPage() {
@@ -16,7 +21,7 @@ export default async function ShopPage() {
     <>
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Shop" }]} />
       <h1 className="h1">ALL SQUISHIES</h1>
-      <p className="lead">{products.length} squishies to squeeze</p>
+      <p className="lead">{products.length} squishy gifts, ready to make someone smile</p>
       <nav aria-label="Categories" className="chips">
         <Link href="/shop" className="chip active">
           ALL
@@ -27,7 +32,7 @@ export default async function ShopPage() {
           </Link>
         ))}
       </nav>
-      <ProductGrid products={products} />
+      <ProductGrid products={products} main />
     </>
   );
 }

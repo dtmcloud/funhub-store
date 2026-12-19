@@ -9,14 +9,18 @@
   --primary: #fd513c;
   --primary-2: #ff6f5c;
   --accent: #03a18c;
+  /* deeper shades of the logo colours, used wherever text sits on or is written in them
+     (readable for everyone: 4.5:1 contrast or better) */
+  --primary-strong: #d93621;
+  --accent-strong: #027566;
   --purple: #480374;
   --hl: #d4f3ec; /* soft teal highlight */
   --line: #e7dcef;
   --ok: #03a18c;
   --blue: #3b5dc9;
   --px: 4px; /* one "pixel" unit */
-  --font-head: "Rubik", system-ui, sans-serif;
-  --font-body: "Rubik", system-ui, sans-serif;
+  --font-head: var(--font-rubik), system-ui, sans-serif;
+  --font-body: var(--font-rubik), system-ui, sans-serif;
 }
 
 *,
@@ -100,7 +104,7 @@ ol {
   left: 16px;
   top: 16px;
   z-index: 100;
-  background: var(--accent);
+  background: var(--accent-strong);
   color: var(--ink);
   padding: 8px;
 }
@@ -240,7 +244,7 @@ ol {
   cursor: not-allowed;
 }
 .btn-primary {
-  background: var(--primary);
+  background: var(--primary-strong);
   color: var(--panel);
   box-shadow: 0 calc(-1 * var(--px)) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(-1 * var(--px)) 0 0 0 var(--ink),
     var(--px) 0 0 0 var(--ink), inset calc(-1 * var(--px)) calc(-1 * var(--px)) 0 0 #c93622;
@@ -276,7 +280,7 @@ ol {
   border-bottom: var(--px) solid var(--ink);
 }
 .announce {
-  background: var(--primary);
+  background: var(--primary-strong);
   color: var(--panel);
   font-size: 14px;
   text-align: center;
@@ -311,7 +315,7 @@ ol {
   letter-spacing: 0.01em;
 }
 .account-link:hover {
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 .sr-only {
   position: absolute;
@@ -356,7 +360,7 @@ ol {
 .footer a:hover,
 .more:hover,
 .crumbs a:hover {
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 .cart-link {
   font-size: 16px;
@@ -365,7 +369,7 @@ ol {
   gap: 8px;
 }
 .badge {
-  background: var(--primary);
+  background: var(--primary-strong);
   color: #fff;
   font-size: 14px;
   padding: 0 7px;
@@ -380,7 +384,8 @@ ol {
   align-items: center;
   gap: 24px;
   padding: 48px;
-  background: linear-gradient(180deg, #2bbf9f 0 60%, #8fe3cf 60% 100%);
+  /* teal with a thin lighter "ground" strip at the bottom; never runs through the text */
+  background: linear-gradient(180deg, #2bbf9f 0 calc(100% - 18px), #8fe3cf calc(100% - 18px) 100%);
   color: var(--ink);
 }
 .hero .lead {
@@ -401,7 +406,7 @@ ol {
 }
 .more {
   font-size: 16px;
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 
 /* ===== Product grid / cards ===== */
@@ -501,7 +506,7 @@ ol {
 }
 .chip:hover,
 .chip.active {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
 }
 .crumbs ol {
@@ -550,13 +555,6 @@ ol {
   font-size: 36px;
   color: var(--primary);
 }
-.stars {
-  color: #f2a900;
-  font-size: 20px;
-}
-.stars .dim {
-  color: var(--line);
-}
 .specs {
   display: grid;
   gap: 4px;
@@ -599,9 +597,15 @@ ol {
 /* ===== Cart ===== */
 .cart-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+/* never let a long name or the discount box push the layout wider than the screen */
+.cart-grid > *,
+.cart-lines > *,
+.summary > * {
+  min-width: 0;
 }
 .cart-lines {
   display: grid;
@@ -678,11 +682,6 @@ ol {
     transform: translateY(-12px);
   }
 }
-@keyframes blink {
-  50% {
-    opacity: 0;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
@@ -695,7 +694,7 @@ ol {
   .hero,
   .pdp,
   .cart-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .hero {
     padding: 28px;
@@ -749,7 +748,7 @@ ol {
   position: absolute;
   top: 4px;
   right: calc(50% - 22px);
-  background: var(--primary);
+  background: var(--primary-strong);
   font: 800 12px/1 var(--font-head);
   color: #fff;
   padding: 3px 5px;
@@ -796,7 +795,7 @@ ol {
     color: var(--muted);
   }
   .tab.active {
-    color: var(--accent);
+    color: var(--accent-strong);
     background: var(--hl);
   }
   /* category chips become a swipeable row */
@@ -1020,7 +1019,7 @@ ol {
   position: absolute;
   left: 10px;
   bottom: 10px;
-  background: var(--primary);
+  background: var(--primary-strong);
   color: #fff;
   font: 800 14px/1 var(--font-head);
   letter-spacing: 0.01em;
@@ -1122,7 +1121,7 @@ ol {
   font: 800 14px var(--font-head);
 }
 .ok-text {
-  color: var(--accent);
+  color: var(--accent-strong);
   margin: 0;
 }
 .cart-lines.is-busy {
@@ -1228,7 +1227,7 @@ ol {
 .credit-pill {
   margin-top: 8px;
   font: 800 13px var(--font-head);
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
   border: 0;
   padding: 6px 10px;
@@ -1267,11 +1266,11 @@ button.order-top:focus-visible {
   padding: 1px 6px;
 }
 .chip-status.ok {
-  background: var(--accent);
+  background: var(--accent-strong);
   color: #fff;
 }
 .chip-status.bad {
-  background: var(--primary);
+  background: var(--primary-strong);
   color: #fff;
 }
 .timeline {
@@ -1292,10 +1291,10 @@ button.order-top:focus-visible {
   top: 6px;
   width: 12px;
   height: 12px;
-  background: var(--accent);
+  background: var(--accent-strong);
 }
 .timeline li:first-child::before {
-  background: var(--primary);
+  background: var(--primary-strong);
 }
 .text-link {
   color: var(--purple);
@@ -1317,7 +1316,7 @@ button.order-top:focus-visible {
 }
 .big-price {
   font: 800 44px/1 var(--font-head);
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 .credit-log {
   list-style: none;
@@ -1340,7 +1339,7 @@ button.order-top:focus-visible {
   white-space: nowrap;
 }
 .credit-amt .plus {
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 .credit-amt .minus {
   color: var(--primary);
@@ -1435,90 +1434,6 @@ button.order-top:focus-visible {
   }
 }
 
-/* ===== Buy credit ===== */
-.credit-packs {
-  list-style: none;
-  padding: 0;
-  margin: 16px 0;
-  display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-}
-.credit-pack {
-  position: relative;
-  display: grid;
-  gap: 10px;
-  align-content: start;
-}
-.credit-pack p {
-  margin: 0;
-}
-.credit-pack.has-bonus {
-  background: #fffdf3;
-}
-.bonus-badge {
-  position: absolute;
-  top: -12px;
-  right: -6px;
-  background: var(--primary);
-  color: #fff;
-  font: 800 14px var(--font-head);
-  padding: 6px 10px;
-  transform: rotate(3deg);
-  box-shadow: 3px 3px 0 var(--ink);
-}
-.pack-pay {
-  font-size: 16px;
-}
-.bonus-text {
-  color: var(--accent);
-  font-weight: 700;
-}
-.credit-terms ol {
-  list-style: decimal;
-  margin: 0 0 8px;
-  padding-left: 20px;
-  display: grid;
-  gap: 4px;
-}
-.credit-terms p {
-  margin: 0;
-}
-.signin-check {
-  margin-top: 16px;
-  text-align: left;
-  width: 100%;
-  max-width: 460px;
-}
-.signin-check summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--purple);
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.signin-check dl {
-  display: grid;
-  gap: 2px;
-  margin: 8px 0 0;
-}
-.signin-check dt {
-  font: 800 12px var(--font-head);
-  color: var(--purple);
-  margin-top: 8px;
-}
-.signin-check dd {
-  margin: 0;
-  word-break: break-all;
-  font-family: ui-monospace, monospace;
-  font-size: 14px;
-  background: #f7f0fb;
-  padding: 4px 6px;
-}
-
-
 /* ===== Pending payment ===== */
 .pending {
   display: grid;
@@ -1609,12 +1524,12 @@ button.order-top:focus-visible {
 .pixel-loader span {
   width: 18px;
   height: 18px;
-  background: var(--primary);
+  background: var(--primary-strong);
   box-shadow: 3px 3px 0 var(--ink);
   animation: pixel-hop 900ms steps(2, jump-none) infinite;
 }
 .pixel-loader span:nth-child(2) {
-  background: var(--accent);
+  background: var(--accent-strong);
   animation-delay: 150ms;
 }
 .pixel-loader span:nth-child(3) {
@@ -1639,4 +1554,22 @@ button.order-top:focus-visible {
   .pixel-loader span {
     animation: none;
   }
+}
+.about {
+  max-width: 680px;
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.about p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.65;
+}
+.about .lead {
+  font-size: 21px;
+}
+.about-sign {
+  font-weight: 700;
+  color: var(--purple);
 }

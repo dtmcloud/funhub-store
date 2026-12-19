@@ -47,7 +47,6 @@ const CART_FIELDS = `
         ... on ProductVariant {
           id
           title
-          sku
           image { url(transform: { maxWidth: 160, maxHeight: 160, crop: CENTER }) }
           product { handle title featuredImage { url(transform: { maxWidth: 160, maxHeight: 160, crop: CENTER }) } }
         }
@@ -72,7 +71,6 @@ type RawCart = {
       merchandise: {
         id: string;
         title: string;
-        sku: string | null;
         image: { url: string } | null;
         product: { handle: string; title: string; featuredImage: { url: string } | null };
       };

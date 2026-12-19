@@ -10,6 +10,7 @@ export type Category = {
 };
 
 export type ProductImage = {
+  url320: string;
   url640: string;
   url1254: string;
   alt: string;
@@ -31,7 +32,7 @@ export type Product = {
   updatedAt?: string;
 };
 
-export const imgSrcSet = (img: ProductImage) => `${img.url640} 640w, ${img.url1254} 1254w`;
+export const imgSrcSet = (img: ProductImage) => `${img.url320} 320w, ${img.url640} 640w, ${img.url1254} 1254w`;
 
 // Category names here must match the "Type" you set on products in Shopify.
 // The slug becomes the page address: /category/<slug>
@@ -63,6 +64,7 @@ export const categoryForType = (type: string): Category => {
 
 // ---------- built-in sample catalogue (used until Shopify is connected) ----------
 const local = (slug: string, alt: string): ProductImage => ({
+  url320: `/products/${slug}-320.webp`,
   url640: `/products/${slug}-640.webp`,
   url1254: `/products/${slug}-1254.webp`,
   alt,

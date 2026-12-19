@@ -268,7 +268,7 @@ export function CartProvider({ mode, children }: { mode: "shopify" | "local"; ch
       qty: l.qty,
       unitPrice: l.price,
       lineTotal: l.price * l.qty,
-      imageUrl: l.image.url640,
+      imageUrl: l.image.url320,
     }));
     const subtotal = lines.reduce((s, l) => s + l.lineTotal, 0);
     return {

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "@/components/Chrome";
+import { Breadcrumbs, JsonLd } from "@/components/Chrome";
 import { ProductGrid } from "@/components/ProductCard";
 import { getCatalog, getCategory, inCategory } from "@/lib/catalog";
+import { absUrl, clip, OG_IMAGE, SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -15,13 +16,24 @@ export async function generateStaticParams() {
 export const dynamicParams = false;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const cat = await getCategory((await params).slug);
+  const slug = (await params).slug;
+  const cat = await getCategory(slug);
   if (!cat) return {};
+  const { products } = await getCatalog();
+  const first = inCategory(products, slug)[0];
+  const description = clip(`${cat.blurb} Squishy toys and gifts from ${SITE.name}, shipping across Australia.`);
   return {
-    title: cat.name,
-    description: cat.blurb,
+    title: `${cat.name}: Squishy Toys & Gifts`,
+    description,
     alternates: { canonical: `/category/${cat.slug}` },
-    openGraph: { title: cat.name, description: cat.blurb, url: `/category/${cat.slug}` },
+    openGraph: {
+      title: cat.name,
+      description,
+      url: `/category/${cat.slug}`,
+      images: first
+        ? [{ url: absUrl(first.images[0].url1254), width: 1254, height: 1254, alt: first.images[0].alt }]
+        : [OG_IMAGE],
+    },
   };
 }
 
@@ -32,8 +44,39 @@ export default async function CategoryPage({ params }: Props) {
   const { products, categories } = await getCatalog();
   const items = inCategory(products, slug);
 
+  const url = `${SITE.url}/category/${cat.slug}`;
   return (
     <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "CollectionPage",
+              name: cat.name,
+              url,
+              description: cat.blurb,
+              mainEntity: {
+                "@type": "ItemList",
+                itemListElement: items.map((p, i) => ({
+                  "@type": "ListItem",
+                  position: i + 1,
+                  url: `${SITE.url}/products/${p.slug}`,
+                  name: p.name,
+                })),
+              },
+            },
+            {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Home", item: SITE.url },
+                { "@type": "ListItem", position: 2, name: "Shop", item: `${SITE.url}/shop` },
+                { "@type": "ListItem", position: 3, name: cat.name, item: url },
+              ],
+            },
+          ],
+        }}
+      />
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Shop", href: "/shop" }, { name: cat.name }]} />
       <h1 className="h1">{cat.name.toUpperCase()}</h1>
       <p className="lead">{cat.blurb}</p>
@@ -47,7 +90,7 @@ export default async function CategoryPage({ params }: Props) {
           </Link>
         ))}
       </nav>
-      <ProductGrid products={items} />
+      <ProductGrid products={items} main />
     </>
   );
 }

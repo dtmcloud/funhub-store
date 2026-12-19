@@ -296,7 +296,7 @@ query Account {
       nodes {
         id name processedAt financialStatus fulfillmentStatus cancelledAt statusPageUrl
         totalPrice { amount currencyCode }
-        lineItems(first: 10) { nodes { name quantity variantId image { url } } }
+        lineItems(first: 10) { nodes { name quantity variantId image { url(transform: { maxWidth: 160, maxHeight: 160 }) } } }
       }
     }
   }
@@ -312,7 +312,7 @@ query AccountMin {
       nodes {
         id name processedAt financialStatus fulfillmentStatus statusPageUrl
         totalPrice { amount currencyCode }
-        lineItems(first: 10) { nodes { name quantity variantId image { url } } }
+        lineItems(first: 10) { nodes { name quantity variantId image { url(transform: { maxWidth: 160, maxHeight: 160 }) } } }
       }
     }
   }
@@ -648,7 +648,7 @@ query ReturnInfo($id: ID!) {
         nodes {
           quantity
           lineItem {
-            id name image { url }
+            id name image { url(transform: { maxWidth: 160, maxHeight: 160 }) }
             suggestedReturnReasonDefinitions(first: 15) { nodes { id name deleted } }
           }
         }

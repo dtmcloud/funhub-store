@@ -1,24 +1,32 @@
 import { RETURN_REDIRECT_SCRIPT } from "@/lib/pendingPayment";
 import type { Metadata, Viewport } from "next";
-// Self-hosted fonts (no external font requests at runtime)
-// Rubik: simple, rounded and very readable; extra-bold for headings and buttons.
-import "@fontsource/rubik/latin-400.css";
-import "@fontsource/rubik/latin-500.css";
-import "@fontsource/rubik/latin-700.css";
-import "@fontsource/rubik/latin-800.css";
+import localFont from "next/font/local";
 import "./globals.css";
 import { CartProvider } from "@/components/CartProvider";
 import { Footer, Header, JsonLd } from "@/components/Chrome";
 import MobileNav from "@/components/MobileNav";
-import { SITE, TEST_MODE } from "@/lib/site";
+import { OG_IMAGE, SITE, TEST_MODE } from "@/lib/site";
 import { getCatalog } from "@/lib/catalog";
+
+// Rubik (one variable file covers every weight): self-hosted, preloaded, with a size-matched
+// fallback so text doesn't jump when the font arrives.
+const rubik = localFont({
+  src: "../node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2",
+  weight: "300 900",
+  display: "swap",
+  variable: "--font-rubik",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
-  title: { default: `${SITE.name} — squishy toys & stress relief`, template: `%s | ${SITE.name}` },
+  title: {
+    default: `${SITE.name} | Squishy Toys & Gifts Australia · ${SITE.slogan}`,
+    template: `%s | ${SITE.name}`,
+  },
   description: SITE.description,
-  openGraph: { type: "website", siteName: SITE.name, locale: "en_AU", url: "/" },
-  twitter: { card: "summary_large_image" },
+  applicationName: SITE.name,
+  openGraph: { type: "website", siteName: SITE.name, locale: "en_AU", url: "/", images: [OG_IMAGE] },
+  twitter: { card: "summary_large_image", images: [OG_IMAGE.url] },
   // test mode: keep every page out of Google until launch
   robots: TEST_MODE ? { index: false, follow: false } : { index: true, follow: true },
   appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "black-translucent" },
@@ -36,19 +44,37 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // Shopify cart when products come from Shopify; simple browser cart for sample products
   const { source } = await getCatalog();
   return (
-    <html lang="en-AU">
+    <html lang="en-AU" className={rubik.variable}>
       <head>
         {/* back from Shopify checkout without paying -> /payment, before anything is drawn */}
         <script dangerouslySetInnerHTML={{ __html: RETURN_REDIRECT_SCRIPT }} />
       </head>
       <body>
+        {/* who Funhub is, for Google (brand name, logo, slogan, Australian business) */}
         <JsonLd
           data={{
             "@context": "https://schema.org",
-            "@type": "Organization",
-            name: SITE.name,
-            url: SITE.url,
-            logo: `${SITE.url}/logo.svg`,
+            "@graph": [
+              {
+                "@type": "Organization",
+                "@id": `${SITE.url}/#organization`,
+                name: SITE.name,
+                url: SITE.url,
+                logo: `${SITE.url}/icon-512.png`,
+                slogan: SITE.slogan,
+                description: SITE.description,
+                address: { "@type": "PostalAddress", addressCountry: "AU" },
+                areaServed: { "@type": "Country", name: "Australia" },
+              },
+              {
+                "@type": "WebSite",
+                "@id": `${SITE.url}/#website`,
+                name: SITE.name,
+                url: SITE.url,
+                inLanguage: "en-AU",
+                publisher: { "@id": `${SITE.url}/#organization` },
+              },
+            ],
           }}
         />
         <CartProvider mode={source === "shopify" ? "shopify" : "local"}>

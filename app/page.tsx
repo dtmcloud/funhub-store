@@ -5,6 +5,7 @@ import { ProductGrid } from "@/components/ProductCard";
 import { featured, getCatalog, inCategory } from "@/lib/catalog";
 
 export const metadata: Metadata = {
+  // the home page uses the site-wide title and description from layout.tsx
   alternates: { canonical: "/" },
 };
 
@@ -26,15 +27,14 @@ export default async function HomePage() {
     <>
       <section className="hero panel">
         <div className="hero-copy">
-          <p className="eyebrow">NEW DROP - FOOD SQUISHIES</p>
-          <h1 className="h1">SQUEEZE AWAY THE STRESS</h1>
+          <p className="eyebrow">SQUISHY TOYS &amp; GIFTS &middot; AUSTRALIA</p>
+          <h1 className="h1">ONE GIFT, TWO SMILES</h1>
           <p className="lead">
-            Crackly sweet potatoes, gooey eggs, dreamy taro and glossy chicks. Squishy toys for your desk, bag or
-            classroom.
+            Soft, squishy toys for the people you love. Fun to give, and even more fun to squeeze.
           </p>
           <div className="hero-cta">
             <Link href="/shop" className="btn btn-primary">
-              SHOP ALL
+              SHOP GIFTS
             </Link>
             <Link href="/category/food" className="btn">
               FOOD SQUISHIES
@@ -44,17 +44,17 @@ export default async function HomePage() {
 
         <div className="hero-collage">
           <Link href={`/products/${main.slug}`} className="hero-shot hero-main" aria-label={main.name}>
-            <ProductImage image={main.images[0]} sizes="(max-width: 860px) 70vw, 420px" priority />
+            <ProductImage image={main.images[0]} sizes="(max-width: 860px) 55vw, 420px" priority />
             <span className="hero-tag">{main.name}</span>
           </Link>
           {sideA && (
             <Link href={`/products/${sideA.slug}`} className="hero-shot hero-side hero-side-a" aria-label={sideA.name}>
-              <ProductImage image={sideA.images[0]} sizes="(max-width: 860px) 40vw, 220px" priority />
+              <ProductImage image={sideA.images[0]} sizes="(max-width: 860px) 28vw, 220px" eager />
             </Link>
           )}
           {sideB && (
             <Link href={`/products/${sideB.slug}`} className="hero-shot hero-side hero-side-b" aria-label={sideB.name}>
-              <ProductImage image={sideB.images[0]} sizes="(max-width: 860px) 40vw, 220px" priority />
+              <ProductImage image={sideB.images[0]} sizes="(max-width: 860px) 28vw, 220px" eager />
             </Link>
           )}
         </div>
@@ -93,18 +93,18 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="perks">
+      <section className="perks" aria-label="Why Funhub">
         <div className="panel">
-          <p className="h4">&#9733; FAST DISPATCH</p>
-          <p className="muted">Orders ship from Sydney within 1 business day.</p>
+          <p className="h4">&#9829; ONE GIFT, TWO SMILES</p>
+          <p className="muted">Toys picked to make the people you love smile.</p>
         </div>
         <div className="panel">
-          <p className="h4">&#9829; 30-DAY RETURNS</p>
-          <p className="muted">Changed your mind? Respawn it.</p>
+          <p className="h4">&#9733; AUSTRALIAN BASED</p>
+          <p className="muted">A small Australian company, shipping Australia-wide.</p>
         </div>
         <div className="panel">
-          <p className="h4">&#9670; SAFE MATERIALS</p>
-          <p className="muted">Non-toxic, latex-free materials.</p>
+          <p className="h4">&#9670; FREE SHIPPING OVER $100</p>
+          <p className="muted">On orders over $100 anywhere in Australia.</p>
         </div>
       </section>
     </>

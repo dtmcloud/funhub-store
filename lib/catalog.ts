@@ -35,7 +35,7 @@ type ShopifyProduct = {
   seo: { title: string | null; description: string | null };
   priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
   variants: { nodes: { id: string; availableForSale: boolean }[] };
-  images: { nodes: { altText: string | null; w640: string; w1254: string }[] };
+  images: { nodes: { altText: string | null; w320: string; w640: string; w1254: string }[] };
 };
 
 const PRODUCTS_QUERY = `
@@ -50,6 +50,7 @@ query Products($cursor: String) {
       images(first: 10) {
         nodes {
           altText
+          w320: url(transform: { maxWidth: 320, maxHeight: 320, crop: CENTER, preferredContentType: WEBP })
           w640: url(transform: { maxWidth: 640, maxHeight: 640, crop: CENTER, preferredContentType: WEBP })
           w1254: url(transform: { maxWidth: 1254, maxHeight: 1254, crop: CENTER, preferredContentType: WEBP })
         }
@@ -88,6 +89,7 @@ function splitDescription(html: string, plain: string) {
 function mapProduct(p: ShopifyProduct): Product {
   const { tagline, description } = splitDescription(p.descriptionHtml, p.description);
   const images: ProductImage[] = p.images.nodes.map((img) => ({
+    url320: img.w320,
     url640: img.w640,
     url1254: img.w1254,
     alt: img.altText || p.title,

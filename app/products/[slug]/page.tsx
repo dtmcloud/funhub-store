@@ -6,11 +6,10 @@ import ProductImage from "@/components/ProductImage";
 import { ProductGrid } from "@/components/ProductCard";
 import { featured, getCatalog, getCategory, getProduct, inCategory } from "@/lib/catalog";
 import { formatPrice, toCartItem } from "@/lib/products";
-import { SITE } from "@/lib/site";
+import { absUrl as abs, clip, SITE } from "@/lib/site";
 
 type Props = { params: Promise<{ slug: string }> };
 
-const abs = (url: string) => (url.startsWith("http") ? url : `${SITE.url}${url}`);
 
 export async function generateStaticParams() {
   const { products } = await getCatalog();
@@ -21,11 +20,11 @@ export const dynamicParams = false;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getProduct((await params).slug);
   if (!p) return {};
-  const description = (p.seoDescription || `${p.tagline} ${p.description}`).slice(0, 160);
+  const description = clip(p.seoDescription || `${p.tagline} ${p.description}`);
   const img = p.images[0];
   return {
     // a Shopify SEO title is used exactly as written (it usually already ends in "| Funhub")
-    title: p.seoTitle ? { absolute: p.seoTitle } : p.name,
+    title: p.seoTitle ? { absolute: p.seoTitle } : `${p.name}: Squishy Toy Gift`,
     description,
     alternates: { canonical: `/products/${p.slug}` },
     openGraph: {
@@ -68,6 +67,7 @@ export default async function ProductPage({ params }: Props) {
           category: cat.name,
           image: p.images.map((img) => abs(img.url1254)),
           brand: { "@type": "Brand", name: SITE.name },
+          url,
           offers: {
             "@type": "Offer",
             url,
@@ -75,6 +75,7 @@ export default async function ProductPage({ params }: Props) {
             price: p.price.toFixed(2),
             availability: p.available ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
             itemCondition: "https://schema.org/NewCondition",
+            seller: { "@id": `${SITE.url}/#organization` },
           },
         }}
       />
@@ -120,8 +121,8 @@ export default async function ProductPage({ params }: Props) {
           <p>{p.description}</p>
           <AddToCart item={toCartItem(p)} available={p.available} />
           <ul className="specs">
-            <li>&#9654; Non-toxic, latex-free</li>
-            <li>&#9654; Ships in 1 business day</li>
+            <li>&#9654; A gift that makes two smiles</li>
+            <li>&#9654; Shipping Australia-wide</li>
             <li>&#9654; Free shipping over $100</li>
           </ul>
         </div>

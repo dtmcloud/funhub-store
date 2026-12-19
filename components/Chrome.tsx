@@ -4,12 +4,7 @@ import { CartCount } from "./CartBits";
 import { getCatalog } from "@/lib/catalog";
 import { SITE, TEST_MODE } from "@/lib/site";
 
-const ANNOUNCEMENTS = [
-  "FREE SHIPPING OVER $100",
-  "SHIPS FROM SYDNEY IN 1 BUSINESS DAY",
-  "30-DAY RETURNS",
-  "SQUEEZE POINTS ON EVERY ORDER",
-];
+const ANNOUNCEMENTS = ["ONE GIFT, TWO SMILES", "FREE SHIPPING OVER $100", "AUSTRALIAN BASED", "SHIPPING AUSTRALIA-WIDE"];
 
 export async function Header() {
   const { categories, products, source, note } = await getCatalog();
@@ -107,7 +102,7 @@ export async function Footer() {
         </div>
       </div>
       <p className="container muted small copyright">
-        &copy; {new Date().getFullYear()} {SITE.name}. KEEP CALM AND SQUEEZE ON.
+        &copy; {new Date().getFullYear()} {SITE.name}. {SITE.slogan}.
       </p>
     </footer>
   );

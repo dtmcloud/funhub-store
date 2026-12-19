@@ -1,6 +1,8 @@
 export const SITE = {
   name: "Funhub",
-  description: "Food-themed squishy toys — eggs, sweet potato, taro and more — for calmer days. Fast shipping across Australia.",
+  slogan: "One gift, two smiles",
+  description:
+    "Funhub is an Australian company making fun, squishy toys for the people you love. One gift, two smiles. Shipping across Australia.",
   // Live address. Can be overridden with NEXT_PUBLIC_SITE_URL, but doesn't need to be.
   url: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.funhub.com.au").replace(/\/$/, ""),
 };
@@ -12,3 +14,17 @@ export const SITE = {
 const TEST_MODE_DEFAULT = true;
 export const TEST_MODE =
   process.env.NEXT_PUBLIC_TEST_MODE === "0" ? false : process.env.NEXT_PUBLIC_TEST_MODE === "1" ? true : TEST_MODE_DEFAULT;
+
+/** Absolute URL for structured data and share images. */
+export const absUrl = (url: string) => (url.startsWith("http") ? url : `${SITE.url}${url}`);
+
+/** Default share image (Facebook, WhatsApp, Messages) for pages without their own photo. */
+export const OG_IMAGE = { url: "/og.jpg", width: 1200, height: 630, alt: `${SITE.name}: ${SITE.slogan}` };
+
+/** Shortens text for meta descriptions at a word break (Google shows about 155 characters). */
+export function clip(text: string, max = 155) {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,.;:\s-]+$/, "")}…`;
+}

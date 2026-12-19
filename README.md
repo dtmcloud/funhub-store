@@ -1,70 +1,45 @@
-# Funhub — squishy toy store (Next.js 15)
+# Funhub: One gift, two smiles
 
-A pixel-style storefront for squishy toys, built with the App Router. Every catalogue page is pre-rendered to static HTML at build time, so it is fast and fully crawlable.
+Online shop for Funhub, an Australian company selling fun squishy toys.
+Live at **https://www.funhub.com.au** (Cloudflare), with products, cart, checkout and
+customer accounts from **Shopify** (Headless channel).
 
-## Run it
+**Setup, launch day and Shopify settings: see [SETUP.md](SETUP.md).**
+
+## How it's built
+
+- **Next.js 15, static export.** Every page is plain HTML made at build time: very fast, cheap
+  to host, and fully readable by Google. Cloudflare rebuilds on every push to `main`.
+- **Products** are loaded from Shopify when the site is built. Stock, cart, discount codes,
+  sign-in, orders, addresses and store credit are live from Shopify in the browser.
+- **Checkout** is Shopify's secure checkout, opened in a new tab; the shop tab follows the
+  payment status (`/payment`).
+- **No server and no secrets.** The site only uses Shopify's public (browser-safe) keys.
+
+## Folders
+
+| Path | What's there |
+| --- | --- |
+| `app/` | Pages (home, shop, category, product, cart, account, payment, about) and SEO files (sitemap, robots, manifest) |
+| `components/` | Header/footer, product cards, cart, account, payment page |
+| `lib/` | Shopify connections (`shopify.ts`, `shopifyCart.ts`, `customerAccount.ts`), catalogue, site settings (`site.ts`) |
+| `public/` | Logo, icons, share image (`og.jpg`), sample product photos, Cloudflare headers (`_headers`) |
+
+## Run locally
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build && npm start   # production
+npm run dev     # http://localhost:3000
+npm run build   # writes the static site to ./out
 ```
 
-Set your live domain so canonical URLs, sitemap and structured data are correct:
+## SEO and speed checklist
 
-```bash
-NEXT_PUBLIC_SITE_URL=https://yourshop.com npm run build
-```
-
-**Going live with Shopify + your domain: see [SETUP.md](SETUP.md).**
-
-## Open it on your phone
-
-**Same Wi-Fi (quickest):**
-
-```bash
-npm run dev -- -H 0.0.0.0
-```
-
-Find your computer's local IP (macOS: `ipconfig getifaddr en0`, Windows: `ipconfig`) and open `http://<that-ip>:3000` on your phone.
-
-**Public link (Vercel, free):** push the folder to GitHub, import it at vercel.com/new, then set `NEXT_PUBLIC_SITE_URL` to your domain. Each push redeploys.
-
-On the phone, choose Share > Add to Home Screen to open it full-screen like an app.
-
-## Mobile features
-
-- Bottom tab bar (Home / Shop / Squishy / Cart with item count) within thumb reach
-- Sticky Add-to-cart bar above the tab bar on product pages
-- Swipeable category chips, 2-column product grid, stacked cart rows
-- Tap targets of 44px or more, no tap delay, no sticky hover effects on touch screens
-- Safe-area padding for notched iPhones, web app manifest and home-screen icons
-
-## Pages
-
-| Route | What it is | Rendering |
-| --- | --- | --- |
-| `/` | Hero, featured products, categories | Static |
-| `/shop` | All products + category chips | Static |
-| `/category/[slug]` | One category | SSG (`generateStaticParams`) |
-| `/products/[slug]` | Product detail, add to cart, related items | SSG |
-| `/cart` | Cart (localStorage), totals, free-shipping threshold | Static shell + client |
-| `/about`, 404 | Info page and "Game Over" page | Static |
-| `/sitemap.xml`, `/robots.txt` | Generated from the catalogue | Static |
-
-## SEO and performance
-
-- Per-page `title`, `description`, canonical and Open Graph via `generateMetadata`
-- JSON-LD: `Organization`, `Product` (price, stock, rating) and `BreadcrumbList`
-- `/cart` is `noindex` and disallowed in robots.txt
-- Product photos are pre-sized WebP files (640px for cards, 1254px for product pages) served with `srcset`, fixed width/height (no layout shift) and lazy loading below the fold
-- Fonts (Chakra Petch for headings + Lexend for body text) are self-hosted through `@fontsource`, with no third-party font calls
-- Only the cart widgets are client components; everything else is a server component (about 110 kB first load JS)
-
-## Customising
-
-- **Products and categories**: `lib/products.ts`. Replace the array with a fetch from Shopify, Sanity, Supabase or another source and keep the helper functions.
-- **Product photos**: put square photos in `public/products/` as `<slug>-640.webp` and `<slug>-1254.webp`, then list them in the product's `images` in `lib/products.ts`. The first image is the main one.
-- **Theme**: CSS variables at the top of `app/globals.css`. `--px` controls the thickness of the pixel borders.
-- **Brand name / domain**: `lib/site.ts`.
-- **Checkout**: the CHECKOUT button in `components/CartBits.tsx` is a placeholder. Connect Stripe Checkout or the Shopify Storefront API there.
+- One `<h1>` per page, unique titles and descriptions, canonical URLs, `en-AU`
+- Structured data: Organization (slogan, AU), WebSite, Product (price, stock), CollectionPage, Breadcrumbs, AboutPage
+- Share image for every page (product photo or `og.jpg`)
+- Sitemap with real "last updated" dates; robots.txt hides cart/account/payment
+- **Test mode hides the whole site from Google** until launch (`lib/site.ts`)
+- Photos in WebP at two sizes; only the main photo loads first; the rest load as you scroll
+- One self-hosted variable font file, preloaded, with a size-matched fallback (no text jump)
+- Long browser caching for code and fonts (`public/_headers`)

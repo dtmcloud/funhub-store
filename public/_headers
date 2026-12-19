@@ -1,0 +1,20 @@
+# Cloudflare: caching + security headers for every response.
+
+# Code, CSS and fonts have unique names per build: browsers keep them for a year.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Product photos, share image and icons: keep a week, refresh quietly in the background.
+/products/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/og.jpg
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/logo.svg
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
