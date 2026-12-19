@@ -112,10 +112,7 @@ export function BuyCredit({ endpoints }: { endpoints: Endpoints | null }) {
         <p className="label">HOW IT WORKS</p>
         <ol className="small">
           <li>Pick a pack. Payment opens on its own checkout (your cart isn&apos;t touched).</li>
-          <li>
-            Pay by card, Apple Pay or Google Pay. <strong>Store credit can&apos;t be used to buy credit</strong>: an order
-            paid with store credit is cancelled automatically and your credit is returned.
-          </li>
+          <li>Pay by card, Apple Pay or Google Pay. Store credit can&apos;t be used to buy credit.</li>
           <li>Your credit appears in your account within a few minutes of payment.</li>
           <li>At your next checkout, choose store credit as payment.</li>
         </ol>
