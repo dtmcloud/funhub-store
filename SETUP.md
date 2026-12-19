@@ -110,24 +110,28 @@ and Shopify Flow adds the credit. The website never touches anyone's balance.
 - Exclude this product from discount codes (in each discount, apply it to a collection that
   doesn't include the credit product).
 
-### 2. Block store credit when buying credit (free payment-rules app)
-Shopify's checkout can hide store credit for chosen products, but only through an app.
-Install a free "hide payment methods" app from the Shopify App Store (search
-"hide payment methods") and add one rule:
-- **If** cart contains a product tagged `credit-pack` **then hide** "Store credit".
-The website buys credit packs on their own checkout, so this never affects normal orders.
-(Hiding store credit also hides Shop Cash on that checkout only.)
+### 2. Stop store credit being used to buy credit (free, Shopify Flow)
+On Basic, Shopify doesn't allow hiding store credit for certain products (that needs a paid
+app or Shopify Plus). Instead, the Flow below refuses those orders: no credit is added, the
+order is cancelled and refunded automatically, and you get an email. The /credit page tells
+customers this up front.
 
 ### 3. Shopify Flow (Apps > Shopify Flow > Create workflow)
 1. Trigger: **Order paid**
-2. Condition: `Order / Customer` **exists** (guest orders can't hold credit)
-   **AND** `Order / Payment gateway names` **does not include** `shopify_store_credit`
-   (safety net: never give credit for an order that was paid with store credit).
-   On the **else** branch add **Send internal email** to yourself:
-   "Order {{ order.name }} tried to buy credit with store credit - refund it."
-3. Action: **For each** `order.lineItems`
-4. Inside it, condition: `lineItemsForeachitem.sku` **starts with** `CREDIT-`
-5. Action: **Send Admin API request**, mutation **storeCreditAccountCredit**, inputs:
+2. Condition A: at least one `order.lineItems` item has **SKU starts with** `CREDIT-`
+   (in Flow: "At least one of order / lineItems", then "sku starts with CREDIT-").
+   If not: stop (normal orders are ignored).
+3. Condition B (on the "Then" side of A):
+   `Order / Payment gateway names` **includes** `shopify_store_credit`
+   - **Then** (paid with store credit = not allowed):
+     - Action **Cancel order**: tick *Refund items*, tick *Send a notification to the
+       customer*, reason *Other*. The store credit goes back to their balance.
+     - Action **Send internal email** to you:
+       "Order {{ order.name }} tried to buy credit with store credit - cancelled and refunded."
+   - **Otherwise** (paid by card etc.) - only if `Order / Customer` exists:
+4. Action: **For each** `order.lineItems`
+5. Inside it, condition: `lineItemsForeachitem.sku` **starts with** `CREDIT-`
+   Then action: **Send Admin API request**, mutation **storeCreditAccountCredit**, inputs:
 
 ```
 {
