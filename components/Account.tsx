@@ -624,9 +624,6 @@ function CreditTab({ credit }: { credit: StoreCredit | null }) {
             Shopify said: {lastCreditError}
           </p>
         )}
-        <Link href="/credit" className="btn btn-small">
-          BUY CREDIT
-        </Link>
       </div>
     );
   }
@@ -638,14 +635,9 @@ function CreditTab({ credit }: { credit: StoreCredit | null }) {
         <p className="muted small">
           Sign in before checkout and your credit appears as a payment option. It&apos;s held securely by Shopify.
         </p>
-        <div className="order-actions">
-          <Link href="/shop" className="btn btn-primary btn-small">
-            SPEND IT
-          </Link>
-          <Link href="/credit" className="btn btn-small">
-            TOP UP
-          </Link>
-        </div>
+        <Link href="/shop" className="btn btn-primary btn-small">
+          SPEND IT
+        </Link>
       </div>
       <h2 className="h2">CREDIT HISTORY</h2>
       {credit.transactions.length === 0 ? (
