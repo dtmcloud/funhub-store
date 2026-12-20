@@ -1,3 +1,4 @@
+import { PageTrail } from "@/components/BackButton";
 import { RETURN_REDIRECT_SCRIPT } from "@/lib/pendingPayment";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
@@ -50,6 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: RETURN_REDIRECT_SCRIPT }} />
       </head>
       <body>
+        <PageTrail />
         {/* who Funhub is, for Google (brand name, logo, slogan, Australian business) */}
         <JsonLd
           data={{

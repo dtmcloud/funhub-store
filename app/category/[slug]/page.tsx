@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs, JsonLd } from "@/components/Chrome";
+import { Suspense } from "react";
 import { ProductGrid } from "@/components/ProductCard";
+import { ShopBrowser } from "@/components/ShopBrowser";
 import { getCatalog, getCategory, inCategory } from "@/lib/catalog";
 import { absUrl, clip, OG_IMAGE, SITE } from "@/lib/site";
 
@@ -80,7 +82,7 @@ export default async function CategoryPage({ params }: Props) {
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Shop", href: "/shop" }, { name: cat.name }]} />
       <h1 className="h1">{cat.name.toUpperCase()}</h1>
       <p className="lead">{cat.blurb}</p>
-      <nav aria-label="Categories" className="chips">
+      <nav aria-label="Toy types" className="chips">
         <Link href="/shop" className="chip">
           ALL
         </Link>
@@ -90,7 +92,9 @@ export default async function CategoryPage({ params }: Props) {
           </Link>
         ))}
       </nav>
-      <ProductGrid products={items} main />
+      <Suspense fallback={<ProductGrid products={items} main />}>
+        <ShopBrowser products={items} basePath={`/category/${cat.slug}`} />
+      </Suspense>
     </>
   );
 }

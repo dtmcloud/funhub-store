@@ -3,6 +3,7 @@ import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
 import { ProductGrid } from "@/components/ProductCard";
 import { featured, getCatalog, inCategory } from "@/lib/catalog";
+import { PRICE_BANDS, sortProducts } from "@/lib/products";
 
 export const metadata: Metadata = {
   // the home page uses the site-wide title and description from layout.tsx
@@ -18,6 +19,15 @@ export default async function HomePage() {
     if (!picks.includes(p)) picks.push(p);
   }
   const main = picks[0];
+  // Trending = products tagged "featured" (or the first few if none are tagged yet)
+  const trending = (featured(products).length ? featured(products) : products).slice(0, 8);
+  // New in = most recently added that aren't already in Trending
+  const newIn = sortProducts(products, "new")
+    .filter((p) => !trending.includes(p))
+    .slice(0, 4);
+  const bands = PRICE_BANDS.map((b) => ({ ...b, count: products.filter((p) => b.test(p.price)).length })).filter(
+    (b) => b.count > 0,
+  );
   const sideA = picks.at(1);
   const sideB = picks.at(2);
 
@@ -58,22 +68,15 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section aria-labelledby="featured">
+      <section aria-labelledby="cats">
         <div className="section-head">
-          <h2 id="featured" className="h2">
-            FAN FAVOURITES
+          <h2 id="cats" className="h2">
+            SHOP BY TYPE
           </h2>
           <Link href="/shop" className="more">
-            VIEW ALL &#9654;
+            ALL TOYS &#9654;
           </Link>
         </div>
-        <ProductGrid products={featured(products)} />
-      </section>
-
-      <section aria-labelledby="cats">
-        <h2 id="cats" className="h2">
-          SHOP BY TYPE
-        </h2>
         <div className="cat-grid">
           {categories.map((c) => {
             const items = inCategory(products, c.slug);
@@ -83,13 +86,57 @@ export default async function HomePage() {
                 {first && <ProductImage image={first.images[0]} sizes="120px" className="cat-photo" />}
                 <span className="h4">{c.name.toUpperCase()}</span>
                 <span className="muted small">
-                  {items.length} {items.length === 1 ? "item" : "items"}
+                  {items.length} {items.length === 1 ? "toy" : "toys"}
                 </span>
               </Link>
             );
           })}
         </div>
       </section>
+
+      <section aria-labelledby="trending">
+        <div className="section-head">
+          <h2 id="trending" className="h2">
+            TRENDING NOW
+          </h2>
+          <Link href="/shop" className="more">
+            VIEW ALL &#9654;
+          </Link>
+        </div>
+        <ProductGrid products={trending} />
+      </section>
+
+      {newIn.length > 0 && (
+        <section aria-labelledby="new-in">
+          <div className="section-head">
+            <h2 id="new-in" className="h2">
+              NEW IN
+            </h2>
+            <Link href="/shop?sort=new" className="more">
+              VIEW ALL &#9654;
+            </Link>
+          </div>
+          <ProductGrid products={newIn} />
+        </section>
+      )}
+
+      {bands.length > 1 && (
+        <section aria-labelledby="by-price">
+          <h2 id="by-price" className="h2">
+            GIFTS BY PRICE
+          </h2>
+          <div className="price-grid">
+            {bands.map((b) => (
+              <Link key={b.id} href={`/shop?price=${b.id}`} className="panel price-tile">
+                <span className="h3">{b.label.toUpperCase()}</span>
+                <span className="muted small">
+                  {b.count} {b.count === 1 ? "gift" : "gifts"}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="perks" aria-label="Why Funhub">
         <div className="panel">

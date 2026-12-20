@@ -30,7 +30,46 @@ export type Product = {
   images: ProductImage[];
   variantId?: string; // Shopify ProductVariant GID, needed for checkout
   updatedAt?: string;
+  publishedAt?: string; // when it first went on sale (for "New in")
 };
+
+// ---------- browsing helpers (shop, categories, home page) ----------
+
+const NEW_DAYS = 30;
+/** Added in the last 30 days (worked out when the site is built). */
+export const isNew = (p: Product, now = Date.now()) =>
+  !!p.publishedAt && now - Date.parse(p.publishedAt) < NEW_DAYS * 24 * 3600 * 1000;
+
+export const PRICE_BANDS = [
+  { id: "under-20", label: "Under $20", test: (price: number) => price < 20 },
+  { id: "20-50", label: "$20 to $50", test: (price: number) => price >= 20 && price <= 50 },
+  { id: "50-plus", label: "$50 and up", test: (price: number) => price > 50 },
+] as const;
+export type PriceBand = (typeof PRICE_BANDS)[number]["id"];
+
+export const SORTS = [
+  { id: "featured", label: "Featured" },
+  { id: "new", label: "Newest" },
+  { id: "price-asc", label: "Price: low to high" },
+  { id: "price-desc", label: "Price: high to low" },
+] as const;
+export type SortId = (typeof SORTS)[number]["id"];
+
+export function sortProducts(products: Product[], sort: SortId): Product[] {
+  const list = [...products];
+  const newest = (p: Product) => Date.parse(p.publishedAt ?? p.updatedAt ?? "") || 0;
+  switch (sort) {
+    case "new":
+      return list.sort((a, b) => newest(b) - newest(a));
+    case "price-asc":
+      return list.sort((a, b) => a.price - b.price);
+    case "price-desc":
+      return list.sort((a, b) => b.price - a.price);
+    default:
+      // featured first, then in-stock, then the order from Shopify
+      return list.sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || Number(b.available) - Number(a.available));
+  }
+}
 
 export const imgSrcSet = (img: ProductImage) => `${img.url320} 320w, ${img.url640} 640w, ${img.url1254} 1254w`;
 

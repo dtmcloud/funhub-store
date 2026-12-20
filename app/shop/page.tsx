@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Chrome";
+import { Suspense } from "react";
 import { ProductGrid } from "@/components/ProductCard";
+import { ShopBrowser } from "@/components/ShopBrowser";
 import { getCatalog } from "@/lib/catalog";
 import { OG_IMAGE } from "@/lib/site";
 
@@ -21,8 +23,8 @@ export default async function ShopPage() {
     <>
       <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Shop" }]} />
       <h1 className="h1">ALL TOYS</h1>
-      <p className="lead">{products.length} fun toys, ready to make someone smile</p>
-      <nav aria-label="Categories" className="chips">
+      <p className="lead">Fun, trending toys, ready to make someone smile</p>
+      <nav aria-label="Toy types" className="chips">
         <Link href="/shop" className="chip active">
           ALL
         </Link>
@@ -32,7 +34,11 @@ export default async function ShopPage() {
           </Link>
         ))}
       </nav>
-      <ProductGrid products={products} main />
+      {/* the full list is in the page itself (for Google and slow phones); sorting and price
+          filters switch on once the page has loaded */}
+      <Suspense fallback={<ProductGrid products={products} main />}>
+        <ShopBrowser products={products} basePath="/shop" />
+      </Suspense>
     </>
   );
 }

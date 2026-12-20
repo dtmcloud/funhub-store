@@ -31,6 +31,7 @@ type ShopifyProduct = {
   productType: string;
   tags: string[];
   updatedAt: string;
+  publishedAt: string;
   availableForSale: boolean;
   seo: { title: string | null; description: string | null };
   priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
@@ -43,7 +44,7 @@ query Products($cursor: String) {
   products(first: 100, after: $cursor, sortKey: CREATED_AT) {
     pageInfo { hasNextPage endCursor }
     nodes {
-      handle title description descriptionHtml productType tags updatedAt availableForSale
+      handle title description descriptionHtml productType tags updatedAt publishedAt availableForSale
       seo { title description }
       priceRange { minVariantPrice { amount currencyCode } }
       variants(first: 1) { nodes { id availableForSale } }
@@ -108,6 +109,7 @@ function mapProduct(p: ShopifyProduct): Product {
     images,
     variantId: p.variants.nodes[0]?.id,
     updatedAt: p.updatedAt,
+    publishedAt: p.publishedAt,
   };
 }
 
@@ -122,11 +124,11 @@ async function loadFromShopify(): Promise<Catalog> {
     cursor = data.products.pageInfo.hasNextPage ? data.products.pageInfo.endCursor : null;
   } while (cursor);
 
-  // Store-credit packs (tag "credit-pack") are sold on /credit only, never listed in the shop or sitemap.
-  const products = all
+  // Listed products: anything with a photo and a variant, except old store-credit packs.
+  const listed = all
     .filter((p) => !p.tags.some((t) => t.toLowerCase() === CREDIT_PACK_TAG))
-    .filter((p) => p.images.nodes.length > 0 && p.variants.nodes.length > 0)
-    .map(mapProduct);
+    .filter((p) => p.images.nodes.length > 0 && p.variants.nodes.length > 0);
+  const products = listed.map(mapProduct);
   if (products.length === 0) {
     throw new Error(
       "Shopify returned 0 products with photos. In Shopify admin, make sure each product is Active, has a photo, " +
@@ -136,9 +138,9 @@ async function loadFromShopify(): Promise<Catalog> {
   const skipped = all.length - products.length;
   if (skipped > 0) console.warn(`[catalog] skipped ${skipped} Shopify product(s) without a photo or variant`);
 
-  // categories in the order of CATEGORY_INFO, then any new product types
+  // categories (only types that have listed toys): known ones first, then any new product types
   const used = new Map<string, Category>();
-  for (const p of all) {
+  for (const p of listed) {
     const c = categoryForType(p.productType);
     used.set(c.slug, c);
   }

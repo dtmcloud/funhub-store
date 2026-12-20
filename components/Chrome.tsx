@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { BackButton } from "./BackButton";
 import { CartCount } from "./CartBits";
 import { getCatalog } from "@/lib/catalog";
 import { getContent, POLICY_LABEL } from "@/lib/content";
@@ -13,7 +14,7 @@ const ANNOUNCEMENTS = [
 ];
 
 export async function Header() {
-  const { categories, products, source, note } = await getCatalog();
+  const { products, source, note } = await getCatalog();
   return (
     <header className="header">
       {TEST_MODE && (
@@ -45,15 +46,17 @@ export async function Header() {
           <span className="sr-only">{SITE.name}</span>
         </Link>
         <ul className="nav-links">
+          {/* fixed menu: stays tidy however many toy types the shop has */}
           <li>
             <Link href="/shop">SHOP</Link>
           </li>
-          {categories.map((c) => (
-            <li key={c.slug} className="hide-sm hide-md">
-              <Link href={`/category/${c.slug}`}>{c.name.toUpperCase()}</Link>
-            </li>
-          ))}
           <li className="hide-sm">
+            <Link href="/shop?sort=new">NEW IN</Link>
+          </li>
+          <li className="hide-sm hide-md">
+            <Link href="/shop?price=under-20">GIFTS UNDER $20</Link>
+          </li>
+          <li className="hide-sm hide-md">
             <Link href="/about">ABOUT</Link>
           </li>
         </ul>
@@ -137,15 +140,21 @@ export async function Footer() {
   );
 }
 
+/** Back button + "Home > Shop > ..." trail, shown at the top of every inner page. */
 export function Breadcrumbs({ items }: { items: { name: string; href?: string }[] }) {
+  // Back goes to the previous page; if there isn't one on this site, to the parent in the trail
+  const parent = [...items].reverse().find((it) => it.href)?.href ?? "/";
   return (
-    <nav aria-label="Breadcrumb" className="crumbs">
-      <ol>
-        {items.map((it, i) => (
-          <li key={i}>{it.href ? <Link href={it.href}>{it.name}</Link> : <span aria-current="page">{it.name}</span>}</li>
-        ))}
-      </ol>
-    </nav>
+    <div className="crumbs-row">
+      <BackButton fallback={parent} />
+      <nav aria-label="Breadcrumb" className="crumbs">
+        <ol>
+          {items.map((it, i) => (
+            <li key={i}>{it.href ? <Link href={it.href}>{it.name}</Link> : <span aria-current="page">{it.name}</span>}</li>
+          ))}
+        </ol>
+      </nav>
+    </div>
   );
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import ProductImage from "./ProductImage";
 import { QuickAdd } from "./CartBits";
-import { formatPrice, toCartItem, type Product } from "@/lib/products";
+import { formatPrice, isNew, toCartItem, type Product } from "@/lib/products";
 
 type CardProps = {
   product: Product;
@@ -16,7 +16,14 @@ export default function ProductCard({ product, level = 3, priority = false, eage
   const Heading = level === 2 ? "h2" : "h3";
   return (
     <article className="card">
-      <Link href={`/products/${product.slug}`} className="card-art" aria-label={product.name}>
+      <Link
+        href={`/products/${product.slug}`}
+        className="card-art"
+        // includes the visible NEW / SOLD OUT label so screen readers say the same thing
+        aria-label={[product.name, !product.available ? "sold out" : isNew(product) ? "new" : ""].filter(Boolean).join(", ")}
+      >
+        {isNew(product) && product.available && <span className="card-flag flag-new">NEW</span>}
+        {!product.available && <span className="card-flag flag-out">SOLD OUT</span>}
         <ProductImage
           image={product.images[0]}
           sizes="(max-width: 520px) 50vw, (max-width: 860px) 33vw, 300px"

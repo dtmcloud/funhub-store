@@ -1729,3 +1729,116 @@ button.order-top:focus-visible {
   justify-items: start;
   background: var(--hl);
 }
+
+/* ===== Back button + breadcrumb row ===== */
+.crumbs-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.crumbs-row .crumbs {
+  margin: 0;
+}
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px; /* easy to tap */
+  padding: 8px 14px;
+  font: 800 15px var(--font-head);
+  color: var(--ink);
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+.back-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.back-btn:focus-visible {
+  outline: var(--px) solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+/* ===== Product card labels ===== */
+.card-art {
+  position: relative;
+}
+.card-flag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 4px 10px;
+  font: 800 13px var(--font-head);
+  letter-spacing: 0.02em;
+  border: 3px solid var(--ink);
+}
+.flag-new {
+  background: var(--accent-strong);
+  color: #fff;
+}
+.flag-out {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* ===== Sort + price filter ===== */
+.browse-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 4px;
+}
+.browse-bar .chips {
+  margin: 0;
+}
+.chips button.chip {
+  /* same look as the link chips above */
+  font-family: var(--font-head);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.chips button.chip.active {
+  color: #fff;
+}
+.sort-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.sort-select select {
+  font: 16px var(--font-body);
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 0;
+}
+
+/* ===== Gifts by price (home) ===== */
+.price-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 16px;
+}
+.price-tile {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--ink);
+  background: var(--hl);
+}
+.price-tile:hover {
+  background: #fff;
+}
