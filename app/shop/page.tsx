@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumbs } from "@/components/Chrome";
-import { Suspense } from "react";
-import { ProductGrid } from "@/components/ProductCard";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { getCatalog } from "@/lib/catalog";
 import { OG_IMAGE } from "@/lib/site";
@@ -34,11 +32,7 @@ export default async function ShopPage() {
           </Link>
         ))}
       </nav>
-      {/* the full list is in the page itself (for Google and slow phones); sorting and price
-          filters switch on once the page has loaded */}
-      <Suspense fallback={<ProductGrid products={products} main />}>
-        <ShopBrowser products={products} basePath="/shop" />
-      </Suspense>
+      <ShopBrowser products={products} basePath="/shop" />
     </>
   );
 }

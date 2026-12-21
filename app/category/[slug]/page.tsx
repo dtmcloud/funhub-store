@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs, JsonLd } from "@/components/Chrome";
-import { Suspense } from "react";
-import { ProductGrid } from "@/components/ProductCard";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { getCatalog, getCategory, inCategory } from "@/lib/catalog";
 import { absUrl, clip, OG_IMAGE, SITE } from "@/lib/site";
@@ -92,9 +90,7 @@ export default async function CategoryPage({ params }: Props) {
           </Link>
         ))}
       </nav>
-      <Suspense fallback={<ProductGrid products={items} main />}>
-        <ShopBrowser products={items} basePath={`/category/${cat.slug}`} />
-      </Suspense>
+      <ShopBrowser products={items} basePath={`/category/${cat.slug}`} />
     </>
   );
 }

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Breadcrumbs, JsonLd } from "@/components/Chrome";
-import { ProductGrid } from "@/components/ProductCard";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { getCatalog } from "@/lib/catalog";
 import { GIFT_GUIDES, guideSubs } from "@/lib/gifts";
@@ -82,9 +80,7 @@ export default async function GuideSubPage({ params }: Props) {
         ))}
       </nav>
       {sub ? (
-        <Suspense fallback={<ProductGrid products={sub.items} main />}>
-          <ShopBrowser products={sub.items} basePath={`${base}/${sub.slug}`} />
-        </Suspense>
+        <ShopBrowser products={sub.items} basePath={`${base}/${sub.slug}`} />
       ) : (
         <p className="panel center">
           Gifts are on the way.{" "}

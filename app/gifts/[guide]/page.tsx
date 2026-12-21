@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
 import { Breadcrumbs, JsonLd } from "@/components/Chrome";
-import { ProductGrid } from "@/components/ProductCard";
 import { ShopBrowser } from "@/components/ShopBrowser";
 import { getCatalog } from "@/lib/catalog";
 import { GIFT_GUIDES, guideProducts, guideSubs } from "@/lib/gifts";
@@ -87,9 +85,7 @@ export default async function GuidePage({ params }: Props) {
           ))}
         </nav>
       )}
-      <Suspense fallback={<ProductGrid products={items} main />}>
-        <ShopBrowser products={items} basePath={`/gifts/${guide.slug}`} />
-      </Suspense>
+      <ShopBrowser products={items} basePath={`/gifts/${guide.slug}`} />
     </>
   );
 }

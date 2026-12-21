@@ -111,9 +111,10 @@ export default async function HomePage() {
             <h2 id="new-in" className="h2">
               NEW IN
             </h2>
-            <Link href="/shop?sort=new" className="more">
+            {/* full page load so the shop reads ?sort=new */}
+            <a href="/shop?sort=new" className="more">
               VIEW ALL &#9654;
-            </Link>
+            </a>
           </div>
           <ProductGrid products={newIn} />
         </section>

@@ -51,7 +51,8 @@ export async function Header() {
             <Link href="/shop">SHOP</Link>
           </li>
           <li className="hide-sm">
-            <Link href="/shop?sort=new">NEW IN</Link>
+            {/* full page load so the shop reads ?sort=new */}
+            <a href="/shop?sort=new">NEW IN</a>
           </li>
           <li className="hide-sm hide-md">
             <Link href="/gifts/birthday">BIRTHDAY</Link>

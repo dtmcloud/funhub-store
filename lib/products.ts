@@ -41,13 +41,6 @@ const NEW_DAYS = 30;
 export const isNew = (p: Product, now = Date.now()) =>
   !!p.publishedAt && now - Date.parse(p.publishedAt) < NEW_DAYS * 24 * 3600 * 1000;
 
-export const PRICE_BANDS = [
-  { id: "under-20", label: "Under $20", test: (price: number) => price < 20 },
-  { id: "20-50", label: "$20 to $50", test: (price: number) => price >= 20 && price <= 50 },
-  { id: "50-plus", label: "$50 and up", test: (price: number) => price > 50 },
-] as const;
-export type PriceBand = (typeof PRICE_BANDS)[number]["id"];
-
 export const SORTS = [
   { id: "featured", label: "Featured" },
   { id: "new", label: "Newest" },
@@ -76,44 +69,25 @@ export const imgSrcSet = (img: ProductImage) => `${img.url320} 320w, ${img.url64
 
 // Category names here must match the "Type" you set on products in Shopify.
 // The slug becomes the page address: /category/<slug>
-// Toy types, in menu order. A product's category comes from its "Product type" in Shopify:
-// any of the names below (or their aliases) lands in that category; any other type gets its own.
+// Categories come from each product's "Product type" in Shopify. Squishies is built in
+// (older squishy types are folded into it); any other type becomes its own category.
 export const CATEGORY_INFO: (Category & { aliases?: string[] })[] = [
   {
     slug: "squishies",
     name: "Squishies",
     blurb: "Soft, squeezable toys that slowly bounce back. Satisfying to squeeze, fun to gift.",
-    aliases: ["squishy", "squishies & stress toys", "stress toys", "stress balls", "food squishies", "cute critters"],
-  },
-  {
-    slug: "fidget-toys",
-    name: "Fidget Toys",
-    blurb: "Pop, spin, click and flip: fidget toys for busy hands at home, school or the desk.",
-    aliases: ["fidget", "fidgets", "fidget toy", "pop it", "spinners"],
-  },
-  {
-    slug: "plushies",
-    name: "Plushies",
-    blurb: "Cuddly plush toys and soft friends to hug, collect and give.",
-    aliases: ["plush", "plush toys", "soft toys", "stuffed toys", "plushie"],
-  },
-  {
-    slug: "blind-boxes",
-    name: "Blind Boxes",
-    blurb: "Surprise boxes and little collectibles: you never know which one you'll get.",
-    aliases: ["blind box", "blind boxes & collectibles", "collectibles", "collectible", "figures", "mystery box"],
-  },
-  {
-    slug: "desk-toys",
-    name: "Desk Toys",
-    blurb: "Fun gadgets and novelty toys that brighten up a desk, room or office.",
-    aliases: ["desk toy", "desk toys & gadgets", "gadgets", "gadget", "novelty", "novelty toys"],
-  },
-  {
-    slug: "gift-sets",
-    name: "Gift Sets",
-    blurb: "Ready-made bundles and multi-packs: easy gifting and great for sharing.",
-    aliases: ["gift set", "gift sets & bundles", "bundles", "bundle", "multi-packs", "multi packs", "multipacks"],
+    aliases: [
+      "squishy",
+      "squishies & stress toys",
+      "stress toys",
+      "stress balls",
+      "food squishies",
+      "cute critters",
+      "multi-packs",
+      "multi packs",
+      "gift sets",
+      "gift set",
+    ],
   },
 ];
 
@@ -222,7 +196,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "taro-squishy-bars",
     name: "Taro Squishy Bars",
     price: 15,
-    category: "gift-sets",
+    category: "squishies",
     tagline: "Three lilac bars in one resealable pack.",
     description:
       "A pack of soft lilac taro squishy bars in a resealable pouch. Smooth, stretchy and easy to share — keep one on your desk, one in your bag and give one away.",

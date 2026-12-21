@@ -1844,3 +1844,37 @@ button.order-top:focus-visible {
 .sub-tile:focus-visible {
   background: #fff;
 }
+
+/* ===== Budget filter ===== */
+.budget {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 700;
+}
+.budget-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  min-height: 44px;
+  border: 3px solid var(--ink);
+  background: var(--panel);
+  font: 800 17px var(--font-head);
+}
+.budget-input input {
+  width: 5.5em;
+  border: 0;
+  background: transparent;
+  font: 16px var(--font-body); /* 16px stops iPhone zooming in */
+  color: var(--ink);
+  padding: 8px 0;
+}
+.budget-input input:focus {
+  outline: none;
+}
+.budget-input:focus-within {
+  outline: var(--px) solid var(--accent-strong);
+  outline-offset: 2px;
+}

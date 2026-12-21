@@ -1,6 +1,6 @@
 // Gift guides: groups of toys for an occasion, chosen with tags in Shopify.
 //   /gifts/birthday            all birthday gifts
-//   /gifts/birthday/<sub>      For kids, For teens, For adults, Under $20
+//   /gifts/birthday/<sub>      For kids, For teens, For adults
 // Tag a product in Shopify with "birthday-kids", "birthday-teens" or "birthday-adults"
 // (or just "birthday"). Until anything is tagged, every toy counts as a birthday gift.
 import type { Product } from "./products";
@@ -35,12 +35,6 @@ export const GIFT_GUIDES: GiftGuide[] = [
         name: "For Adults",
         blurb: "Fun birthday gifts for grown-ups, friends and workmates.",
         match: (p) => hasTag(p, "birthday-adults"),
-      },
-      {
-        slug: "under-20",
-        name: "Under $20",
-        blurb: "Little birthday gifts that still make a big smile.",
-        match: (p) => p.price < 20,
       },
     ],
   },
