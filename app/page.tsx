@@ -3,7 +3,8 @@ import Link from "next/link";
 import ProductImage from "@/components/ProductImage";
 import { ProductGrid } from "@/components/ProductCard";
 import { featured, getCatalog, inCategory } from "@/lib/catalog";
-import { PRICE_BANDS, sortProducts } from "@/lib/products";
+import { GIFT_GUIDES, guideSubs } from "@/lib/gifts";
+import { sortProducts } from "@/lib/products";
 
 export const metadata: Metadata = {
   // the home page uses the site-wide title and description from layout.tsx
@@ -25,9 +26,7 @@ export default async function HomePage() {
   const newIn = sortProducts(products, "new")
     .filter((p) => !trending.includes(p))
     .slice(0, 4);
-  const bands = PRICE_BANDS.map((b) => ({ ...b, count: products.filter((p) => b.test(p.price)).length })).filter(
-    (b) => b.count > 0,
-  );
+  const birthdaySubs = guideSubs(GIFT_GUIDES[0], products);
   const sideA = picks.at(1);
   const sideB = picks.at(2);
 
@@ -120,23 +119,31 @@ export default async function HomePage() {
         </section>
       )}
 
-      {bands.length > 1 && (
-        <section aria-labelledby="by-price">
-          <h2 id="by-price" className="h2">
-            GIFTS BY PRICE
+      <section aria-labelledby="birthday">
+        <div className="section-head">
+          <h2 id="birthday" className="h2">
+            BIRTHDAY GIFTS
           </h2>
-          <div className="price-grid">
-            {bands.map((b) => (
-              <Link key={b.id} href={`/shop?price=${b.id}`} className="panel price-tile">
-                <span className="h3">{b.label.toUpperCase()}</span>
-                <span className="muted small">
-                  {b.count} {b.count === 1 ? "gift" : "gifts"}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+          <Link href="/gifts/birthday" className="more">
+            VIEW ALL &#9654;
+          </Link>
+        </div>
+        <div className="sub-grid">
+          {birthdaySubs.map((s) => (
+            <Link key={s.slug} href={`/gifts/birthday/${s.slug}`} className="panel sub-tile">
+              <span className="h4">{s.name.toUpperCase()}</span>
+              <span className="muted small">
+                {s.items.length} {s.items.length === 1 ? "gift" : "gifts"}
+              </span>
+            </Link>
+          ))}
+          {birthdaySubs.length === 0 && (
+            <Link href="/gifts/birthday" className="panel sub-tile">
+              <span className="h4">ALL BIRTHDAY GIFTS</span>
+            </Link>
+          )}
+        </div>
+      </section>
 
       <section className="perks" aria-label="Why Funhub">
         <div className="panel">

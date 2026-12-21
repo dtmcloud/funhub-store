@@ -15,7 +15,12 @@ Time needed: about 45 minutes, plus waiting for the domain to switch over (usual
 - Open each product and drag in its photo from the `photos` folder. Sweet Potato gets both `-1` and `-2`; put `-1` first.
 - On each product, check **Price**, **Inventory** (set to 20 for now) and **Weight**. Shipping rates need a weight.
 - The **first paragraph** of each description is the short tagline shown on product cards. The rest is the full description.
-- The **Product type** field sets the category on the site. Any new type (e.g. Fidget Toys, Plushies) becomes its own category page automatically.
+- The **Product type** field sets the category on the site. Use one of:
+  **Squishies, Fidget Toys, Plushies, Blind Boxes, Desk Toys, Gift Sets**.
+  Any other type (e.g. "Puzzles") becomes its own category page automatically.
+- **Birthday Gifts** (/gifts/birthday): add the tag **birthday-kids**, **birthday-teens** or
+  **birthday-adults** (a product can have several). "Under $20" fills itself from the price.
+  Until any product is tagged, every toy shows under Birthday Gifts.
 - The **tag `featured`** puts a product in the big photos at the top of the home page (first 3) and in "Fan favourites".
 
 **1.2 Connect the Headless channel**

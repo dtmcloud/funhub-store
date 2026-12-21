@@ -54,7 +54,7 @@ export async function Header() {
             <Link href="/shop?sort=new">NEW IN</Link>
           </li>
           <li className="hide-sm hide-md">
-            <Link href="/shop?price=under-20">GIFTS UNDER $20</Link>
+            <Link href="/gifts/birthday">BIRTHDAY</Link>
           </li>
           <li className="hide-sm hide-md">
             <Link href="/about">ABOUT</Link>
@@ -103,6 +103,9 @@ export async function Footer() {
                 <Link href={`/category/${c.slug}`}>{c.name}</Link>
               </li>
             ))}
+            <li>
+              <Link href="/gifts/birthday">Birthday gifts</Link>
+            </li>
             {articles.length > 0 && (
               <li>
                 <Link href="/blog">Gift guides</Link>

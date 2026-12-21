@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getCatalog } from "@/lib/catalog";
 import { getContent } from "@/lib/content";
+import { GIFT_GUIDES, guideSubs } from "@/lib/gifts";
 import { SITE } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -16,6 +17,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: SITE.url, lastModified: listed, changeFrequency: "daily", priority: 1 },
     { url: `${SITE.url}/shop`, lastModified: listed, changeFrequency: "daily", priority: 0.9 },
     { url: `${SITE.url}/about`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
+    ...GIFT_GUIDES.flatMap((g) => [
+      { url: `${SITE.url}/gifts/${g.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.8 },
+      ...guideSubs(g, products).map((s) => ({
+        url: `${SITE.url}/gifts/${g.slug}/${s.slug}`,
+        lastModified: now,
+        changeFrequency: "weekly" as const,
+        priority: 0.7,
+      })),
+    ]),
     { url: `${SITE.url}/faq`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE.url}/contact`, lastModified: now, changeFrequency: "yearly", priority: 0.3 },
     ...policies.map((p) => ({

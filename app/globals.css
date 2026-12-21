@@ -1825,13 +1825,14 @@ button.order-top:focus-visible {
   border-radius: 0;
 }
 
-/* ===== Gifts by price (home) ===== */
-.price-grid {
+/* ===== Gift guide subcategories (Birthday: kids, teens, adults, under $20) ===== */
+.sub-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 14px;
+  margin: 12px 0 16px;
 }
-.price-tile {
+.sub-tile {
   display: grid;
   gap: 4px;
   text-align: center;
@@ -1839,6 +1840,7 @@ button.order-top:focus-visible {
   color: var(--ink);
   background: var(--hl);
 }
-.price-tile:hover {
+.sub-tile:hover,
+.sub-tile:focus-visible {
   background: #fff;
 }

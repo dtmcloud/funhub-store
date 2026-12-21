@@ -106,6 +106,7 @@ function mapProduct(p: ShopifyProduct): Product {
     seoDescription: p.seo.description || undefined,
     available: p.availableForSale,
     featured: p.tags.some((t) => t.toLowerCase() === "featured"),
+    tags: p.tags,
     images,
     variantId: p.variants.nodes[0]?.id,
     updatedAt: p.updatedAt,

@@ -31,6 +31,7 @@ export type Product = {
   variantId?: string; // Shopify ProductVariant GID, needed for checkout
   updatedAt?: string;
   publishedAt?: string; // when it first went on sale (for "New in")
+  tags?: string[]; // Shopify tags (gift guides use e.g. "birthday-kids")
 };
 
 // ---------- browsing helpers (shop, categories, home page) ----------
@@ -75,14 +76,45 @@ export const imgSrcSet = (img: ProductImage) => `${img.url320} 320w, ${img.url64
 
 // Category names here must match the "Type" you set on products in Shopify.
 // The slug becomes the page address: /category/<slug>
-export const CATEGORY_INFO: Category[] = [
+// Toy types, in menu order. A product's category comes from its "Product type" in Shopify:
+// any of the names below (or their aliases) lands in that category; any other type gets its own.
+export const CATEGORY_INFO: (Category & { aliases?: string[] })[] = [
   {
-    slug: "food",
-    name: "Food Squishies",
-    blurb: "Eggs, sweet potato, taro and milk — squishies that look good enough to eat (please don't).",
+    slug: "squishies",
+    name: "Squishies",
+    blurb: "Soft, squeezable toys that slowly bounce back. Satisfying to squeeze, fun to gift.",
+    aliases: ["squishy", "squishies & stress toys", "stress toys", "stress balls", "food squishies", "cute critters"],
   },
-  { slug: "cute", name: "Cute Critters", blurb: "Round, glossy little friends that fit right in your palm." },
-  { slug: "packs", name: "Multi-packs", blurb: "More squishies per pack — great for sharing, classrooms and gifts." },
+  {
+    slug: "fidget-toys",
+    name: "Fidget Toys",
+    blurb: "Pop, spin, click and flip: fidget toys for busy hands at home, school or the desk.",
+    aliases: ["fidget", "fidgets", "fidget toy", "pop it", "spinners"],
+  },
+  {
+    slug: "plushies",
+    name: "Plushies",
+    blurb: "Cuddly plush toys and soft friends to hug, collect and give.",
+    aliases: ["plush", "plush toys", "soft toys", "stuffed toys", "plushie"],
+  },
+  {
+    slug: "blind-boxes",
+    name: "Blind Boxes",
+    blurb: "Surprise boxes and little collectibles: you never know which one you'll get.",
+    aliases: ["blind box", "blind boxes & collectibles", "collectibles", "collectible", "figures", "mystery box"],
+  },
+  {
+    slug: "desk-toys",
+    name: "Desk Toys",
+    blurb: "Fun gadgets and novelty toys that brighten up a desk, room or office.",
+    aliases: ["desk toy", "desk toys & gadgets", "gadgets", "gadget", "novelty", "novelty toys"],
+  },
+  {
+    slug: "gift-sets",
+    name: "Gift Sets",
+    blurb: "Ready-made bundles and multi-packs: easy gifting and great for sharing.",
+    aliases: ["gift set", "gift sets & bundles", "bundles", "bundle", "multi-packs", "multi packs", "multipacks"],
+  },
 ];
 
 export const slugify = (s: string) =>
@@ -95,8 +127,11 @@ export const slugify = (s: string) =>
 /** Find our category for a Shopify product type (by name or slug); unknown types get their own category. */
 export const categoryForType = (type: string): Category => {
   const t = type.trim();
-  const hit = CATEGORY_INFO.find((c) => c.name.toLowerCase() === t.toLowerCase() || c.slug === slugify(t));
-  if (hit) return hit;
+  const key = t.toLowerCase();
+  const hit = CATEGORY_INFO.find(
+    (c) => c.name.toLowerCase() === key || c.slug === slugify(t) || c.aliases?.includes(key),
+  );
+  if (hit) return { slug: hit.slug, name: hit.name, blurb: hit.blurb };
   const name = t || "Toys";
   return { slug: slugify(name), name, blurb: `Fun ${name.toLowerCase()} picked by Funhub to make the people you love smile.` };
 };
@@ -114,7 +149,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "fried-egg-squishy",
     name: "Fried Egg Squishy",
     price: 15,
-    category: "food",
+    category: "squishies",
     tagline: "Squeeze it sunny-side up.",
     description:
       "A soft fried-egg squishy with a smooth white and a round, bouncy yolk. Give it a squeeze and the gooey orange centre oozes through the cracks — oddly satisfying, endlessly repeatable.",
@@ -126,7 +161,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "duck-egg-squishy",
     name: "Duck Egg Squishy",
     price: 12,
-    category: "food",
+    category: "squishies",
     tagline: "Crack the shell, find the runny yolk.",
     description:
       "A smooth, egg-shaped squishy that looks just like a real duck egg. Squeeze until the shell cracks to reveal a runny orange yolk inside. Arrives sealed in its own clear pouch.",
@@ -138,7 +173,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "sweet-potato-squishy",
     name: "Sweet Potato Squishy",
     price: 15,
-    category: "food",
+    category: "squishies",
     tagline: "Crackly shell, soft centre.",
     description:
       "A purple sweet potato squishy with a crackly skin. Squeeze it and the skin breaks apart to reveal a soft, gooey orange centre — the most satisfying crunch-then-squish on the shelf.",
@@ -153,7 +188,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "milk-squishy",
     name: "Milk Squishy",
     price: 12,
-    category: "food",
+    category: "squishies",
     tagline: "A carton of calm.",
     description:
       "A soft milk-pack squishy printed with a classic cow design. Smooth, pillowy and easy to squeeze, it comes in a resealable clear pouch to keep it clean between squishes.",
@@ -164,7 +199,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "taro-squishy",
     name: "Taro Squishy",
     price: 14,
-    category: "food",
+    category: "squishies",
     tagline: "Big, soft and dreamy lilac.",
     description:
       "A large, pillowy taro squishy in a soft lilac colour, finished with a cute taro sticker. Squeeze it, knead it, squish it flat — it bounces right back.",
@@ -175,7 +210,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "chick-squishy",
     name: "Chick Squishy",
     price: 10,
-    category: "cute",
+    category: "squishies",
     tagline: "Palm-sized, glossy and blushing.",
     description:
       "A round, glossy yellow chick with rosy cheeks and a tiny orange beak. Small enough to fit in your palm, squishy enough to keep in your pocket all day.",
@@ -187,7 +222,7 @@ export const LOCAL_PRODUCTS: Product[] = [
     slug: "taro-squishy-bars",
     name: "Taro Squishy Bars",
     price: 15,
-    category: "packs",
+    category: "gift-sets",
     tagline: "Three lilac bars in one resealable pack.",
     description:
       "A pack of soft lilac taro squishy bars in a resealable pouch. Smooth, stretchy and easy to share — keep one on your desk, one in your bag and give one away.",
